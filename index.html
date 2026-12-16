@@ -20,9 +20,6 @@
         <button type="button" id="btnNewJob" class="btn btn-primary">
           🆕 เพิ่มงานใหม่
         </button>
-        <button type="button" id="btnPresetBA" class="btn btn-accent">
-          ⚡ ตัวอย่างชุด BA (เสา 12.20 ม. + เทโคน)
-        </button>
         <button type="button" id="btnExportExcel" class="btn btn-success">
           📊 Export Excel (.xlsx)
         </button>
@@ -50,9 +47,7 @@
     <section class="card">
       <div class="card-header">
         <h2>1. ข้อมูลงาน สภาพเสาปัจจุบัน &amp; เปลี่ยนเป็นเสาใหม่ (รายต้น)</h2>
-        <div class="boq-toolbar">
-          <button type="button" id="btnAddPoleCard" class="btn btn-primary btn-sm">+ เพิ่มต้นเสา</button>
-        </div>
+        <span class="pill">กรอกทีละต้น</span>
       </div>
       <div class="card-body">
         <!-- ข้อมูลงานหลัก -->
@@ -69,19 +64,23 @@
 
         <!-- รายการเสาแต่ละต้น (ต้นที่ 1, ต้นที่ 2, ...) -->
         <div id="polesContainer" class="poles-container"></div>
+
+        <div class="action-row" style="justify-content: flex-start; margin-top: 14px;">
+          <button type="button" id="btnAddPoleCard" class="btn btn-primary">+ เพิ่มต้นเสา</button>
+        </div>
       </div>
     </section>
 
-    <!-- ข้อ 2: สรุปผลลัพธ์สุดท้ายแยกตามหมวด -->
+    <!-- ข้อ 2: ใบถอดประมาณการรวม (แยกตามแผนก / รวมรายการซ้ำ) -->
     <section class="card">
       <div class="card-header">
-        <h2>2. สรุปผลลัพธ์สุดท้ายแยกตามหมวดงาน</h2>
+        <h2>2. ใบถอดประมาณการรวม (แยกตามแผนก / รวมรายการซ้ำ)</h2>
         <button type="button" id="btnExportExcelBottom" class="btn btn-success btn-sm">
           📊 Export Excel (.xlsx)
         </button>
       </div>
       <div class="card-body">
-        <div id="categorySummaryGrid" class="summary-grid"></div>
+        <div id="mergedBoqPreview" class="boq-container"></div>
       </div>
     </section>
   </main>

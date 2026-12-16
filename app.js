@@ -1,16 +1,16 @@
 (() => {
   const CATEGORIES = [
-    { id: "HV_01.1", label: "แผนกแรงสูง 01.1", group: "แรงสูง" },
-    { id: "HV_02.1", label: "แผนกแรงสูง 02.1", group: "แรงสูง" },
-    { id: "HV_02.2", label: "แผนกแรงสูง 02.2", group: "แรงสูง" },
-    { id: "HV_03.1", label: "แผนกแรงสูง 03.1", group: "แรงสูง" },
-    { id: "TR_01.1", label: "แผนกหม้อแปลง 01.1", group: "หม้อแปลง" },
-    { id: "TR_02.1", label: "แผนกหม้อแปลง 02.1", group: "หม้อแปลง" },
-    { id: "TR_02.2", label: "แผนกหม้อแปลง 02.2", group: "หม้อแปลง" },
-    { id: "LV_01.1", label: "แผนกแรงต่ำ 01.1", group: "แรงต่ำ" },
-    { id: "LV_02.1", label: "แผนกแรงต่ำ 02.1", group: "แรงต่ำ" },
-    { id: "LV_02.2", label: "แผนกแรงต่ำ 02.2", group: "แรงต่ำ" },
-    { id: "SL_02.2", label: "แผนกไฟสาธารณะ 02.2", group: "ไฟสาธารณะ" },
+    { id: "HV_01.1", label: "แรงสูง 01.1", group: "แรงสูง" },
+    { id: "HV_02.1", label: "แรงสูง 02.1", group: "แรงสูง" },
+    { id: "HV_02.2", label: "แรงสูง 02.2", group: "แรงสูง" },
+    { id: "HV_03.1", label: "แรงสูง 03.1", group: "แรงสูง" },
+    { id: "TR_01.1", label: "หม้อแปลง 01.1", group: "หม้อแปลง" },
+    { id: "TR_02.1", label: "หม้อแปลง 02.1", group: "หม้อแปลง" },
+    { id: "TR_02.2", label: "หม้อแปลง 02.2", group: "หม้อแปลง" },
+    { id: "LV_01.1", label: "แรงต่ำ 01.1", group: "แรงต่ำ" },
+    { id: "LV_02.1", label: "แรงต่ำ 02.1", group: "แรงต่ำ" },
+    { id: "LV_02.2", label: "แรงต่ำ 02.2", group: "แรงต่ำ" },
+    { id: "SL_02.2", label: "ไฟสาธารณะ 02.2", group: "ไฟสาธารณะ" },
   ];
 
   const CURRENT_CONFIGS = [
@@ -59,6 +59,7 @@
   ];
 
   const NEW_POLE_HEADS = [
+    ["", "-- ไม่เลือกหัวเสา --"],
     ["BA_12", "BA บนเสา 12.20 + Line post + สาย 50 (20214) [ชุด BA]"],
     ["BA_14", "BA บนเสา 14.30 + Line post + สาย 50 (20214) [ชุด BA]"],
     ["BA_AL_12", "BA AL บนเสา 12.20 + Line post + สาย 50 (20235) [ชุด BA]"],
@@ -72,6 +73,8 @@
     ["20505", "CTB — AERIAL CABLE ON STEEL BRACKET TANGENT 0-5 12M (20505) [ใช้บ่อย]"],
     ["20520", "CCB — SAC ON STEEL BRACKET CORNER 0-30 1 CCT (20520) [ใช้บ่อย]"],
     ["20503", "CSC — SET OF EQUIPMENT FOR CABLE SPACER INS. (20503) [ใช้บ่อย]"],
+    ["LED_9", "ชุดโคมไฟ LED 20 W บนเสา 9 [ชุดSETทำเอง]"],
+    ["LED_12", "ชุดโคมไฟ LED 20 W บนเสา 12.20 [ชุดSETทำเอง]"],
   ];
 
   const SYNONYMS = [
@@ -108,7 +111,11 @@
   const freqMap = new Map();
 
   raw.frequent.forEach((f) => {
-    if (!freqMap.has(f.code)) freqMap.set(f.code, f);
+    if (!freqMap.has(f.code)) {
+      freqMap.set(f.code, { ...f });
+    } else if (f.alias && !freqMap.get(f.code).alias) {
+      freqMap.get(f.code).alias = f.alias;
+    }
   });
 
   const catalog = [];
@@ -116,16 +123,18 @@
   raw.sets.forEach((s) => {
     setMap.set(s.code, s);
     const freq = freqMap.get(s.code);
+    const alias = freq?.alias || "";
     catalog.push({
       type: "set",
       code: s.code,
       name: s.name || (freq ? freq.name : ""),
+      alias,
       unit: "ชุด",
       group: s.group,
       isFrequent: Boolean(freq),
       freqSheet: freq ? freq.sheet : "",
       items: s.items || [],
-      searchBlob: buildSearchBlob(s.code, s.name, freq ? freq.name : ""),
+      searchBlob: buildSearchBlob(s.code, s.name, freq ? freq.name : "", alias),
     });
   });
 
@@ -133,21 +142,25 @@
     matMap.set(m.code, m);
     if (setMap.has(m.code)) return;
     const freq = freqMap.get(m.code);
+    const alias = freq?.alias || "";
     catalog.push({
       type: "material",
       code: m.code,
       name: m.name,
+      alias,
       unit: m.unit || "ชิ้น",
       status: m.status,
       reusable: m.reusable,
       isFrequent: Boolean(freq),
       freqSheet: freq ? freq.sheet : "",
-      searchBlob: buildSearchBlob(m.code, m.name, freq ? freq.name : ""),
+      searchBlob: buildSearchBlob(m.code, m.name, freq ? freq.name : "", alias),
     });
   });
 
-  function buildSearchBlob(code, name, extra) {
-    let text = `${code} ${name || ""} ${extra || ""}`.toLowerCase();
+  function buildSearchBlob(code, name, extra, alias) {
+    let text = `${code} ${alias || ""} ${name || ""} ${extra || ""}`.toLowerCase();
+    // Add space-normalized version so "bolt,machine" matches "bolt, machine"
+    text += " " + text.replace(/[,()]/g, " ");
     for (const [th, en] of SYNONYMS) {
       if (text.includes(th)) text += " " + en;
       if (en.split(" ").some((w) => text.includes(w))) text += " " + th;
@@ -194,47 +207,60 @@
 
   function searchCatalog(queryStr, limit = 18) {
     const q = (queryStr || "").trim().toLowerCase();
-    const tokens = q.split(/\s+/).filter(Boolean);
+    const tokens = q.replace(/[,()]/g, " ").split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
       return frequentCatalog.slice(0, limit);
     }
 
-    // Search strictly in frequentCatalog ("ใช้บ่อย") first for instant speed (< 0.2 ms)
+    // Search frequentCatalog ("ใช้บ่อย") first for instant speed
     const runSearch = (pool) => {
       const hits = [];
       for (let i = 0; i < pool.length; i++) {
         const item = pool[i];
         const blob = item.searchBlob;
         const codeLower = item.code.toLowerCase();
+        const aliasLower = (item.alias || "").toLowerCase();
         if (codeLower === q) {
-          hits.push({ item, score: 1000 });
+          hits.push({ item, score: 1000, fullMatch: true });
+          continue;
+        }
+        if (aliasLower && aliasLower === q) {
+          hits.push({ item, score: 950, fullMatch: true });
           continue;
         }
         if (codeLower.startsWith(q)) {
-          hits.push({ item, score: 800 });
+          hits.push({ item, score: 800, fullMatch: true });
           continue;
         }
         let matched = 0;
         let score = 0;
-        for (let t = 0; t < tokens.length; t++) {
-          const tok = tokens[t];
-          if (blob.includes(tok)) {
-            matched++;
-            score += codeLower.includes(tok) ? 120 : 80;
+        if (aliasLower && aliasLower.includes(q)) {
+          score += 450;
+          matched = tokens.length;
+        } else {
+          for (let t = 0; t < tokens.length; t++) {
+            const tok = tokens[t];
+            if (blob.includes(tok)) {
+              matched++;
+              score += aliasLower.includes(tok) ? 220 : codeLower.includes(tok) ? 120 : 80;
+            }
           }
         }
         if (matched > 0) {
-          if (matched === tokens.length) score += 150;
+          const fullMatch = matched === tokens.length;
+          if (fullMatch) score += 150;
+          if (item.isFrequent) score += 40;
           if (item.type === "set") score += 10;
-          hits.push({ item, score });
+          hits.push({ item, score, fullMatch });
         }
       }
       return hits;
     };
 
     let fastHits = runSearch(frequentCatalog);
-    // Fallback to full catalog only if nothing matched in frequentCatalog and query >= 3 chars
-    if (fastHits.length === 0 && q.length >= 3) {
+    const hasFullMatchInFreq = fastHits.some((h) => h.fullMatch);
+    // Fallback to full catalog if no item in frequentCatalog matched ALL tokens
+    if (!hasFullMatchInFreq && q.length >= 3) {
       fastHits = runSearch(catalog);
     }
 
@@ -261,10 +287,11 @@
       currentWireSize: "",
       meterCount: 0,
       newPoleSize: "",
-      newPoleHead: "BA_12",
-      linePostQty: 2,
-      includeWire50: true,
-      withFoundation: true,
+      newPoleHead: "",
+      linePostQty: 0,
+      includeWire50: false,
+      withFoundation: false,
+      withFoundationLV: false,
       catId: "HV_03.1",
       items: [],
     };
@@ -313,8 +340,10 @@
     return poles.map((p) => {
       if (p.newPoleHead === "20214") p.newPoleHead = "BA_12";
       if (p.newPoleHead === "20235") p.newPoleHead = "BA_AL_12";
-      if (p.linePostQty === undefined) p.linePostQty = 2;
-      if (p.includeWire50 === undefined) p.includeWire50 = true;
+      if (p.linePostQty === undefined) p.linePostQty = 0;
+      if (p.includeWire50 === undefined) p.includeWire50 = false;
+      if (p.withFoundation === undefined) p.withFoundation = false;
+      if (p.withFoundationLV === undefined) p.withFoundationLV = false;
       if (p.newPoleSize === undefined) p.newPoleSize = "";
       return p;
     });
@@ -455,8 +484,6 @@
       renderAll();
     });
 
-    $("btnPresetBA").addEventListener("click", applyBAPreset);
-
     $("btnExportExcel").addEventListener("click", exportToExcel);
     $("btnExportExcelBottom").addEventListener("click", exportToExcel);
 
@@ -470,10 +497,36 @@
     });
 
     document.addEventListener("click", (e) => {
-      if (!e.target.closest(".autocomplete-wrap")) {
-        document.querySelectorAll(".autocomplete-dropdown").forEach((d) => d.classList.add("hidden"));
+      if (!e.target.closest(".ac-input") && !e.target.closest("#floatingAcDropdown")) {
+        hideFloatingDropdown();
       }
     });
+
+    window.addEventListener("resize", hideFloatingDropdown);
+    window.addEventListener(
+      "scroll",
+      (e) => {
+        if (e.target && e.target.id === "floatingAcDropdown") return;
+        hideFloatingDropdown();
+      },
+      true
+    );
+  }
+
+  function getFloatingDropdown() {
+    let dd = document.getElementById("floatingAcDropdown");
+    if (!dd) {
+      dd = document.createElement("div");
+      dd.id = "floatingAcDropdown";
+      dd.className = "autocomplete-dropdown hidden";
+      document.body.appendChild(dd);
+    }
+    return dd;
+  }
+
+  function hideFloatingDropdown() {
+    const dd = document.getElementById("floatingAcDropdown");
+    if (dd) dd.classList.add("hidden");
   }
 
   function buildItemObject(catId, code, qtyNew, qtyRemove = 0, qtyReuse = 0, note = "", unitOverride = "") {
@@ -535,7 +588,10 @@
       upsertIntoList(pole.items, buildItemObject(catId, pole.newPoleSize, 1, 0, 0, "เสาใหม่"));
     }
     if (pole.withFoundation) {
-      upsertIntoList(pole.items, buildItemObject(catId, "14202", 1, 0, 0, "เทโคนเสา"));
+      upsertIntoList(pole.items, buildItemObject(catId, "14202", 1, 0, 0, "เทโคนแรงสูง"));
+    }
+    if (pole.withFoundationLV) {
+      upsertIntoList(pole.items, buildItemObject(catId, "14201", 1, 0, 0, "เทโคนแรงต่ำ"));
     }
 
     const head = pole.newPoleHead;
@@ -597,6 +653,14 @@
           buildItemObject(catId, "1010210304", -1, 0, 0, "หักออกจากชุด SET 20214")
         );
       }
+    } else if (head === "LED_9" || head === "LED_12") {
+      const targetCat = "SL_02.2";
+      const boltCode = head === "LED_9" ? "1010110203" : "1010110204";
+      const label = head === "LED_9" ? "ชุดโคมไฟ LED 20 W บนเสา 9" : "ชุดโคมไฟ LED 20 W บนเสา 12.20";
+      upsertIntoList(pole.items, buildItemObject(targetCat, "1070010400", 1, 0, 0, label));
+      upsertIntoList(pole.items, buildItemObject(targetCat, "1010180100", 2, 0, 0, label));
+      upsertIntoList(pole.items, buildItemObject(targetCat, boltCode, 1, 0, 0, label));
+      upsertIntoList(pole.items, buildItemObject(targetCat, "1020320010", 2, 0, 0, label));
     } else if (head) {
       upsertIntoList(pole.items, buildItemObject(catId, head, 1, 0, 0, "ชุดหัวเสาใหม่"));
     }
@@ -662,7 +726,7 @@
       name: "",
       unit: "ชิ้น",
       type: "material",
-      qtyNew: 1,
+      qtyNew: 0,
       qtyRemove: 0,
       qtyReuse: 0,
       note: "",
@@ -797,12 +861,16 @@
                     </div>
                     <div class="form-group">
                       <label>จำนวน Line Post (<code>1030010002</code>)</label>
-                      <input type="number" min="0" class="pole-field" data-pidx="${pIdx}" data-field="linePostQty" value="${pole.linePostQty ?? 2}" />
+                      <input type="number" min="0" class="pole-field" data-pidx="${pIdx}" data-field="linePostQty" value="${pole.linePostQty ?? 0}" />
                     </div>
                     <div class="form-group checks-col">
                       <label class="checkbox-label">
                         <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="withFoundation" ${pole.withFoundation ? "checked" : ""} />
-                        <span>รวมเทโคนเสา (<code>14202</code>)</span>
+                        <span>เทโคนแรงสูง (<code>14202</code>)</span>
+                      </label>
+                      <label class="checkbox-label">
+                        <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="withFoundationLV" ${pole.withFoundationLV ? "checked" : ""} />
+                        <span>เทโคนแรงต่ำ (<code>14201</code>)</span>
                       </label>
                       <label class="checkbox-label">
                         <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="includeWire50" ${pole.includeWire50 ? "checked" : ""} />
@@ -822,16 +890,6 @@
               <div class="pole-items-box">
                 <div class="pole-items-head">
                   <strong>รายการอุปกรณ์บนเสาต้นที่ ${pIdx + 1} (ติดตั้งใหม่ / รื้อถอน / นำกลับมาใช้ใหม่)</strong>
-                  <div class="boq-head-actions">
-                    <button type="button" class="btn btn-primary btn-sm btn-add-pole-item" data-pidx="${pIdx}">
-                      + เพิ่มอุปกรณ์บนเสานี้
-                    </button>
-                    ${
-                      pole.items.length > 0
-                        ? `<button type="button" class="btn btn-danger btn-sm btn-clear-pole-items" data-pidx="${pIdx}">🗑️ ลบอุปกรณ์ทั้งหมด</button>`
-                        : ""
-                    }
-                  </div>
                 </div>
                 <div class="table-wrap">
                   <table class="data-table">
@@ -844,7 +902,7 @@
                         <th style="width:82px;" class="num">ติดตั้งใหม่</th>
                         <th style="width:82px;" class="num">รื้อถอน</th>
                         <th style="width:88px;" class="num">นำกลับมาใช้</th>
-                        <th style="width:140px;">หมวดงาน</th>
+                        <th style="width:155px;min-width:155px;">หมวดงาน</th>
                         <th style="width:130px;">หมายเหตุ</th>
                         <th style="width:120px;">จัดการ</th>
                       </tr>
@@ -888,7 +946,6 @@
                                     <td>
                                       <div class="autocomplete-wrap">
                                         <input type="text" class="inline-input ac-input" data-scope="pole" data-pidx="${pIdx}" data-id="${it.id}" placeholder="พิมพ์ค้นหา เช่น เสา, เทโคน, BA, รื้อ..." value="${escapeAttr(it.name)}" />
-                                        <div class="autocomplete-dropdown hidden" id="ac-dd-${it.id}"></div>
                                       </div>
                                     </td>
                                     <td><code>${escapeHtml(it.code || "-")}</code></td>
@@ -914,6 +971,16 @@
                       }
                     </tbody>
                   </table>
+                </div>
+                <div class="pole-items-footer">
+                  <button type="button" class="btn btn-primary btn-sm btn-add-pole-item" data-pidx="${pIdx}">
+                    + เพิ่มอุปกรณ์บนเสานี้
+                  </button>
+                  ${
+                    pole.items.length > 0
+                      ? `<button type="button" class="btn btn-danger btn-sm btn-clear-pole-items" data-pidx="${pIdx}">🗑️ ลบอุปกรณ์ทั้งหมด</button>`
+                      : ""
+                  }
                 </div>
               </div>
             </div>
@@ -1200,14 +1267,9 @@
     rootEl.querySelectorAll(".ac-input").forEach((inp) => {
       const scope = inp.dataset.scope;
       const id = inp.dataset.id;
-      const ddId = scope === "boq" ? `ac-dd-boq-${id}` : `ac-dd-${id}`;
 
       const showDropdown = () => {
-        const dd = document.getElementById(ddId);
-        if (!dd) return;
-        document.querySelectorAll(".autocomplete-dropdown").forEach((el) => {
-          if (el !== dd) el.classList.add("hidden");
-        });
+        const dd = getFloatingDropdown();
         const matches = searchCatalog(inp.value, 18);
         if (matches.length === 0) {
           dd.innerHTML = `<div class="ac-item">ไม่พบรายการที่ตรงกัน</div>`;
@@ -1215,12 +1277,13 @@
           dd.innerHTML = matches
             .map((m) => {
               const freqTag = m.isFrequent ? `<span class="badge badge-freq">⭐ ใช้บ่อย</span>` : "";
+              const aliasTag = m.alias ? `<span class="badge badge-mat">🏷️ ${escapeHtml(m.alias)}</span>` : "";
               const typeTag = m.type === "set" ? `<span class="badge badge-set">SET</span>` : `<span class="badge badge-mat">พัสดุ</span>`;
               return `
                 <div class="ac-item" data-code="${escapeAttr(m.code)}">
                   <div class="ac-title">
                     <span class="code-tag">${escapeHtml(m.code)}</span>
-                    ${typeTag} ${freqTag}
+                    ${typeTag} ${freqTag} ${aliasTag}
                   </div>
                   <div class="ac-sub">${escapeHtml(m.name)} (${escapeHtml(m.unit)})</div>
                 </div>
@@ -1242,10 +1305,30 @@
                 targetItem.unit = selected.unit;
                 targetItem.type = selected.type;
                 saveState();
+                hideFloatingDropdown();
                 renderAll();
               }
             });
           });
+        }
+
+        // Position floating dropdown outside any overflow-clipped table wrapper
+        const rect = inp.getBoundingClientRect();
+        const ddWidth = Math.min(Math.max(rect.width, 360), window.innerWidth - 16);
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - ddWidth - 8));
+        const spaceBelow = window.innerHeight - rect.bottom - 10;
+        const spaceAbove = rect.top - 10;
+
+        dd.style.width = `${ddWidth}px`;
+        dd.style.left = `${left}px`;
+        if (spaceBelow >= 180 || spaceBelow >= spaceAbove) {
+          dd.style.top = `${rect.bottom + 2}px`;
+          dd.style.bottom = "auto";
+          dd.style.maxHeight = `${Math.max(120, Math.min(280, spaceBelow))}px`;
+        } else {
+          dd.style.bottom = `${window.innerHeight - rect.top + 2}px`;
+          dd.style.top = "auto";
+          dd.style.maxHeight = `${Math.max(120, Math.min(280, spaceAbove))}px`;
         }
         dd.classList.remove("hidden");
       };
@@ -1330,19 +1413,67 @@
   }
 
   function renderSummary() {
+    const container = $("mergedBoqPreview");
+    if (!container) return;
     const allRecords = getAllBoqRecords();
-    const grid = $("categorySummaryGrid");
-    grid.innerHTML = CATEGORIES.map((cat) => {
-      const items = allRecords.filter((it) => it.catId === cat.id);
-      const totalNew = roundQty(items.reduce((acc, x) => acc + (x.qtyNew || 0), 0));
+
+    const sectionsHtml = CATEGORIES.map((cat) => {
+      const rawItems = allRecords.filter((it) => it.catId === cat.id && it.code);
+      if (rawItems.length === 0) return "";
+
+      const mergedMap = new Map();
+      rawItems.forEach((it) => {
+        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse);
+      });
+      const mergedItems = Array.from(mergedMap.values());
+
       return `
-        <div class="summary-box ${items.length > 0 ? "has-items" : ""}">
-          <div class="s-cat">${cat.label}</div>
-          <div class="s-val">${items.length} <span style="font-size:13px;font-weight:500;">รายการ</span></div>
-          <div class="s-sub">รวมจำนวนติดตั้งใหม่: ${totalNew}</div>
+        <div class="boq-section">
+          <div class="boq-section-head">
+            <h3>${escapeHtml(cat.label)}</h3>
+            <span class="pill pill-purple">${mergedItems.length} รายการ</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:50px;">ที่</th>
+                  <th style="width:125px;">รหัสพัสดุ</th>
+                  <th>รายการอุปกรณ์</th>
+                  <th style="width:75px;">หน่วย</th>
+                  <th style="width:105px;" class="num">ติดตั้งใหม่</th>
+                  <th style="width:105px;" class="num">รื้อถอน</th>
+                  <th style="width:110px;" class="num">นำกลับมาใช้</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${mergedItems
+                  .map(
+                    (it, idx) => `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td><code>${escapeHtml(it.code)}</code></td>
+                    <td><strong>${escapeHtml(it.name)}</strong></td>
+                    <td>${escapeHtml(it.unit)}</td>
+                    <td class="num"><strong>${it.qtyNew}</strong></td>
+                    <td class="num">${it.qtyRemove || "-"}</td>
+                    <td class="num">${it.qtyReuse || "-"}</td>
+                  </tr>
+                `
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
         </div>
       `;
-    }).join("");
+    })
+      .filter(Boolean)
+      .join("");
+
+    container.innerHTML =
+      sectionsHtml ||
+      `<div class="empty-hint">ยังไม่มีรายการในใบถอดประมาณการรวม — เพิ่มอุปกรณ์บนเสาในข้อ 1 เพื่อดูยอดรวมที่นี่</div>`;
   }
 
   function exportToExcel() {
@@ -1363,6 +1494,10 @@
       ["รายละเอียดรายต้นเสา", "รูปแบบติดตั้งเดิม", "ชนิดสายเดิม", "ขนาดสายเดิม", "มิเตอร์ (เครื่อง)", "ขนาดเสาใหม่", "หัวเสาใหม่", "เทโคน"],
     ];
     state.poles.forEach((p, idx) => {
+      const foundations = [];
+      if (p.withFoundation) foundations.push("เทโคนแรงสูง (14202)");
+      if (p.withFoundationLV) foundations.push("เทโคนแรงต่ำ (14201)");
+      const foundationText = foundations.length > 0 ? foundations.join(", ") : "ไม่เทโคน";
       infoRows.push([
         `ต้นที่ ${idx + 1}`,
         p.currentConfig || "-",
@@ -1371,7 +1506,7 @@
         Number(p.meterCount) || 0,
         p.newPoleSize || "-",
         p.newPoleHead || "-",
-        p.withFoundation ? "เทโคน (14202)" : "ไม่เทโคน",
+        foundationText,
       ]);
     });
     const wsInfo = XLSX.utils.aoa_to_sheet(infoRows);
@@ -1383,26 +1518,29 @@
       { wch: 16 },
       { wch: 16 },
       { wch: 16 },
-      { wch: 18 },
+      { wch: 34 },
     ];
     XLSX.utils.book_append_sheet(wb, wsInfo, "ข้อมูลงาน");
 
-    // Sheet 2: ใบถอดประมาณการ
+    // Sheet 2: ใบถอดประมาณการ (รวมรายการซ้ำภายในแผนกเดียวกัน และเว้นหมายเหตุ)
     const allRecords = getAllBoqRecords();
     const boqRows = [
       ["ใบถอดประมาณการ", "", "", "", "", "", "", ""],
       ["ที่", "รายการอุปกรณ์", "รหัสพัสดุ", "หน่วย", "ติดตั้งใหม่", "รื้อถอน", "นำกลับมาใช้", "หมายเหตุ"],
     ];
     CATEGORIES.forEach((cat) => {
-      const items = allRecords.filter((it) => it.catId === cat.id);
-      if (items.length === 0) return;
+      const rawItems = allRecords.filter((it) => it.catId === cat.id && it.code);
+      if (rawItems.length === 0) return;
+
+      const mergedMap = new Map();
+      rawItems.forEach((it) => {
+        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse);
+      });
+      const mergedItems = Array.from(mergedMap.values());
+
       boqRows.push(["", "", "", "", "", "", "", ""]);
       boqRows.push([cat.label, "", "", "", "", "", "", ""]);
-      items.forEach((it, idx) => {
-        const noteText =
-          it._sourceType === "pole"
-            ? `[${it._sourceLabel}] ${it.note || ""}`.trim()
-            : it.note || "";
+      mergedItems.forEach((it, idx) => {
         boqRows.push([
           idx + 1,
           it.name,
@@ -1411,7 +1549,7 @@
           it.qtyNew,
           it.qtyRemove || "",
           it.qtyReuse || "",
-          noteText,
+          "",
         ]);
       });
     });
@@ -1424,37 +1562,48 @@
       { wch: 14 },
       { wch: 12 },
       { wch: 14 },
-      { wch: 34 },
+      { wch: 24 },
     ];
     XLSX.utils.book_append_sheet(wb, wsBoq, "ใบถอดประมาณการ");
 
-    // Sheet 3: สรุปแยกตามหมวด
-    const catSumRows = [
-      ["สรุปผลลัพธ์แยกตามหมวดงาน", "", "", "", ""],
-      ["หมวดงาน", "กลุ่มงาน", "จำนวนรายการ", "รวมติดตั้งใหม่", "รวมรื้อถอน"],
-    ];
-    CATEGORIES.forEach((cat) => {
-      const items = allRecords.filter((it) => it.catId === cat.id);
-      const sumNew = roundQty(items.reduce((a, b) => a + (b.qtyNew || 0), 0));
-      const sumRem = roundQty(items.reduce((a, b) => a + (b.qtyRemove || 0), 0));
-      catSumRows.push([cat.label, cat.group, items.length, sumNew, sumRem]);
-    });
-    const wsCat = XLSX.utils.aoa_to_sheet(catSumRows);
-    wsCat["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(wb, wsCat, "สรุปแยกตามหมวด");
-
-    // Sheet 4: สรุปพัสดุรวม
-    const expanded = getExpandedBom();
+    // Sheet 3: สรุปพัสดุรวม (แตกชุด Set แยกตามแผนก)
     const bomRows = [
-      ["สรุปพัสดุรวมทุกหมวด (แตกไส้ในชุด Set แล้ว)", "", "", "", "", "", ""],
+      ["สรุปพัสดุรวมแยกตามแผนก (แตกไส้ในชุด Set แล้ว)", "", "", "", "", "", ""],
       ["ที่", "รหัสพัสดุ", "รายการอุปกรณ์", "หน่วย", "ติดตั้งใหม่", "รื้อถอน", "นำกลับมาใช้"],
     ];
-    expanded.forEach((r, idx) => {
-      bomRows.push([idx + 1, r.code, r.name, r.unit, r.qtyNew, r.qtyRemove || "", r.qtyReuse || ""]);
+    CATEGORIES.forEach((cat) => {
+      const rawItems = allRecords.filter((it) => it.catId === cat.id && it.code);
+      if (rawItems.length === 0) return;
+
+      const catBom = new Map();
+      rawItems.forEach((it) => {
+        const s = setMap.get(it.code);
+        if (s && s.items && s.items.length > 0) {
+          s.items.forEach((sub) => {
+            upsertBom(
+              catBom,
+              sub.code,
+              sub.name,
+              sub.unit,
+              sub.qty * it.qtyNew,
+              sub.qty * it.qtyRemove,
+              sub.qty * it.qtyReuse
+            );
+          });
+        } else {
+          upsertBom(catBom, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse);
+        }
+      });
+
+      bomRows.push(["", "", "", "", "", "", ""]);
+      bomRows.push([cat.label, "", "", "", "", "", ""]);
+      Array.from(catBom.values()).forEach((r, idx) => {
+        bomRows.push([idx + 1, r.code, r.name, r.unit, r.qtyNew, r.qtyRemove || "", r.qtyReuse || ""]);
+      });
     });
     const wsBom = XLSX.utils.aoa_to_sheet(bomRows);
     wsBom["!cols"] = [
-      { wch: 8 },
+      { wch: 16 },
       { wch: 16 },
       { wch: 56 },
       { wch: 10 },

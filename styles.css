@@ -582,19 +582,14 @@ input:focus, select:focus {
 }
 
 .autocomplete-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  min-width: 380px;
-  max-height: 260px;
+  position: fixed;
+  max-height: 280px;
   overflow-y: auto;
   background: #fff;
   border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
-  z-index: 80;
-  margin-top: 2px;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+  z-index: 9999;
 }
 
 .ac-item {
@@ -692,6 +687,17 @@ input:focus, select:focus {
 .pole-items-head strong {
   font-size: 13.5px;
   color: #1e293b;
+}
+
+.pole-items-footer {
+  background: #f8fafc;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
 }
 
 .wire-panel {

@@ -747,4 +747,144 @@ input:focus, select:focus {
   gap: 8px;
 }
 
+/* Mobile / iPhone Friendly Layout (<= 768px) */
+@media (max-width: 768px) {
+  .topbar {
+    position: static; /* Don't eat vertical screen space while scrolling on phone */
+  }
+  .topbar-inner {
+    padding: 10px 12px;
+  }
+  .brand h1 { font-size: 15.5px; }
+  .brand p { font-size: 11.5px; }
+  .topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .topbar-actions .btn {
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  #btnClearAll {
+    grid-column: span 2;
+  }
+
+  .container {
+    margin: 10px auto 36px;
+    padding: 0 10px;
+    gap: 12px;
+  }
+
+  .card-header, .card-body, .sub-panel, .pole-card-body {
+    padding: 10px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .span-2 {
+    grid-column: span 1;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input/select focus (requires >= 16px) */
+  input[type="text"],
+  input[type="number"],
+  select,
+  .inline-input {
+    font-size: 16px !important;
+    min-height: 40px;
+  }
+
+  .btn {
+    min-height: 40px;
+  }
+  .btn-sm {
+    min-height: 36px;
+  }
+
+  .job-switcher-bar {
+    padding: 10px;
+  }
+  .job-switcher-left select {
+    max-width: 100%;
+  }
+  .job-switcher-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Turn wide per-pole equipment table into clean stacked mobile cards */
+  .pole-items-box .table-wrap {
+    overflow-x: visible;
+  }
+  .pole-items-box .data-table,
+  .pole-items-box .data-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .pole-items-box .data-table thead {
+    display: none;
+  }
+  .pole-items-box .data-table tr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-bottom: 2px solid #e2e8f0;
+    background: #fff;
+  }
+  .pole-items-box .data-table tr.set-detail-row {
+    display: block;
+    padding: 8px;
+  }
+  .pole-items-box .data-table td {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border: none;
+    text-align: left !important;
+  }
+  .pole-items-box .data-table td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .pole-items-box .data-table td.m-hide-mobile {
+    display: none !important;
+  }
+  /* Full-width cells */
+  .pole-items-box .data-table td.m-full {
+    grid-column: span 3;
+  }
+  .pole-items-box .data-table td.m-half {
+    grid-column: span 3;
+  }
+  .pole-items-box .data-table td.m-actions {
+    grid-column: span 3;
+    flex-direction: row;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .pole-items-box .data-table td.m-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .pole-items-box .inline-num {
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  /* Bigger tap targets in autocomplete dropdown */
+  .ac-item {
+    padding: 10px 12px;
+    font-size: 13.5px;
+  }
+}
+
 

@@ -942,24 +942,24 @@
                                     : "";
                                 return `
                                   <tr>
-                                    <td>${idx + 1}</td>
-                                    <td>
+                                    <td class="m-hide-mobile">${idx + 1}</td>
+                                    <td class="m-full" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
                                       <div class="autocomplete-wrap">
                                         <input type="text" class="inline-input ac-input" data-scope="pole" data-pidx="${pIdx}" data-id="${it.id}" placeholder="พิมพ์ค้นหา เช่น เสา, เทโคน, BA, รื้อ..." value="${escapeAttr(it.name)}" />
                                       </div>
                                     </td>
-                                    <td><code>${escapeHtml(it.code || "-")}</code></td>
-                                    <td>${escapeHtml(it.unit)}</td>
-                                    <td class="num"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
-                                    <td class="num"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
-                                    <td class="num"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
-                                    <td>
+                                    <td class="m-hide-mobile" data-label="รหัสพัสดุ"><code>${escapeHtml(it.code || "-")}</code></td>
+                                    <td class="m-hide-mobile" data-label="หน่วย">${escapeHtml(it.unit)}</td>
+                                    <td class="num" data-label="ติดตั้งใหม่"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
+                                    <td class="num" data-label="รื้อถอน"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
+                                    <td class="num" data-label="นำกลับมาใช้"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
+                                    <td class="m-full" data-label="หมวดงาน">
                                       <select class="inline-input pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="catId">
                                         ${itemCatOpts}
                                       </select>
                                     </td>
-                                    <td><input type="text" class="inline-input pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
-                                    <td>
+                                    <td class="m-full" data-label="หมายเหตุ"><input type="text" class="inline-input pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
+                                    <td class="m-actions">
                                       ${expandBtn}
                                       <button type="button" class="btn btn-danger btn-sm btn-del-pole-item" data-pidx="${pIdx}" data-id="${it.id}">ลบ</button>
                                     </td>

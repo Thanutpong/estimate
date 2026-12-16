@@ -1410,8 +1410,8 @@
     rec.qtyNew = roundQty(rec.qtyNew + qNew);
     rec.qtyRemove = roundQty(rec.qtyRemove + qRem);
     rec.qtyReuse = roundQty(rec.qtyReuse + qReuse);
-    if (note && note.includes("เปลี่ยน")) {
-      rec.notes.add(note);
+    if (note && note.trim()) {
+      rec.notes.add(note.trim());
     }
   }
 

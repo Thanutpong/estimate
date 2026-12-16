@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบประมาณการก่อสร้างขยายเขตระบบไฟฟ้า (PEA 22 kV / LV)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">PEA</div>
+        <div>
+          <h1>ระบบประมาณการก่อสร้างขยายเขตระบบไฟฟ้า</h1>
+          <p>ถอดประมาณการพัสดุ &amp; ชุด Set ระบบ 22 kV / หม้อแปลง / แรงต่ำ / ไฟสาธารณะ</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btnNewJob" class="btn btn-primary">
+          🆕 เพิ่มงานใหม่
+        </button>
+        <button type="button" id="btnPresetBA" class="btn btn-accent">
+          ⚡ ตัวอย่างชุด BA (เสา 12.20 ม. + เทโคน)
+        </button>
+        <button type="button" id="btnExportExcel" class="btn btn-success">
+          📊 Export Excel (.xlsx)
+        </button>
+        <button type="button" id="btnClearAll" class="btn btn-ghost" title="ล้างข้อมูลในงานนี้">
+          🗑️ ล้างใบถอด
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- แถบสลับงาน (รองรับสำรวจหลายงานในวันเดียว) -->
+    <div class="job-switcher-bar">
+      <div class="job-switcher-left">
+        <label for="jobSelector">📂 งานที่กำลังทำอยู่:</label>
+        <select id="jobSelector"></select>
+        <span id="jobCountBadge" class="pill pill-purple">1 งาน</span>
+      </div>
+      <div class="job-switcher-right">
+        <button type="button" id="btnNewJobBar" class="btn btn-primary btn-sm">+ เพิ่มงานใหม่</button>
+        <button type="button" id="btnDeleteJob" class="btn btn-danger btn-sm">ลบงานนี้</button>
+      </div>
+    </div>
+    <!-- ข้อ 1: ข้อมูลงาน + รายละเอียดรายต้นเสา (สภาพเดิม / เปลี่ยนเสาใหม่ / อุปกรณ์ติดตั้ง-รื้อถอน-นำกลับมาใช้) + ประมาณการสายไฟแยกจากเสา -->
+    <section class="card">
+      <div class="card-header">
+        <h2>1. ข้อมูลงาน สภาพเสาปัจจุบัน &amp; เปลี่ยนเป็นเสาใหม่ (รายต้น)</h2>
+        <div class="boq-toolbar">
+          <button type="button" id="btnAddPoleCard" class="btn btn-primary btn-sm">+ เพิ่มต้นเสา</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- ข้อมูลงานหลัก -->
+        <div class="job-meta-bar">
+          <div class="form-group">
+            <label for="jobName">ชื่องาน / โครงการ <span class="req">*</span></label>
+            <input type="text" id="jobName" placeholder="เช่น ขยายเขตระบบจำหน่าย 22 kV บ้าน..." />
+          </div>
+          <div class="form-group">
+            <label for="reqNo">เลขคำร้อง / WBS</label>
+            <input type="text" id="reqNo" placeholder="เช่น ACHM69002456" />
+          </div>
+        </div>
+
+        <!-- รายการเสาแต่ละต้น (ต้นที่ 1, ต้นที่ 2, ...) -->
+        <div id="polesContainer" class="poles-container"></div>
+      </div>
+    </section>
+
+    <!-- ข้อ 2: สรุปผลลัพธ์สุดท้ายแยกตามหมวด -->
+    <section class="card">
+      <div class="card-header">
+        <h2>2. สรุปผลลัพธ์สุดท้ายแยกตามหมวดงาน</h2>
+        <button type="button" id="btnExportExcelBottom" class="btn btn-success btn-sm">
+          📊 Export Excel (.xlsx)
+        </button>
+      </div>
+      <div class="card-body">
+        <div id="categorySummaryGrid" class="summary-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

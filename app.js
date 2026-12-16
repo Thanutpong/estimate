@@ -1402,14 +1402,17 @@
     return Array.from(bom.values());
   }
 
-  function upsertBom(map, code, name, unit, qNew, qRem, qReuse) {
+  function upsertBom(map, code, name, unit, qNew, qRem, qReuse, note = "") {
     if (!map.has(code)) {
-      map.set(code, { code, name, unit, qtyNew: 0, qtyRemove: 0, qtyReuse: 0 });
+      map.set(code, { code, name, unit, qtyNew: 0, qtyRemove: 0, qtyReuse: 0, notes: new Set() });
     }
     const rec = map.get(code);
     rec.qtyNew = roundQty(rec.qtyNew + qNew);
     rec.qtyRemove = roundQty(rec.qtyRemove + qRem);
     rec.qtyReuse = roundQty(rec.qtyReuse + qReuse);
+    if (note && note.includes("เปลี่ยน")) {
+      rec.notes.add(note);
+    }
   }
 
   function renderSummary() {
@@ -1423,7 +1426,7 @@
 
       const mergedMap = new Map();
       rawItems.forEach((it) => {
-        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse);
+        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse, it.note || "");
       });
       const mergedItems = Array.from(mergedMap.values());
 
@@ -1444,6 +1447,7 @@
                   <th style="width:105px;" class="num">ติดตั้งใหม่</th>
                   <th style="width:105px;" class="num">รื้อถอน</th>
                   <th style="width:110px;" class="num">นำกลับมาใช้</th>
+                  <th style="width:220px;">หมายเหตุ</th>
                 </tr>
               </thead>
               <tbody>
@@ -1458,6 +1462,7 @@
                     <td class="num"><strong>${it.qtyNew}</strong></td>
                     <td class="num">${it.qtyRemove || "-"}</td>
                     <td class="num">${it.qtyReuse || "-"}</td>
+                    <td>${escapeHtml(Array.from(it.notes || []).join(" / "))}</td>
                   </tr>
                 `
                   )
@@ -1534,7 +1539,7 @@
 
       const mergedMap = new Map();
       rawItems.forEach((it) => {
-        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse);
+        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse, it.note || "");
       });
       const mergedItems = Array.from(mergedMap.values());
 
@@ -1549,7 +1554,7 @@
           it.qtyNew,
           it.qtyRemove || "",
           it.qtyReuse || "",
-          "",
+          Array.from(it.notes || []).join(" / "),
         ]);
       });
     });

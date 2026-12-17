@@ -181,7 +181,11 @@
   const JOBS_STORAGE_KEY = "pea_boq_jobs_v3";
   const CLOUD_CONFIG_KEY = "pea_cloud_config_v1";
 
-  let cloudConfig = { fbUrl: "", roomId: "pea-main" };
+  const DEFAULT_CLOUD_CONFIG = {
+    fbUrl: "https://estimatation-default-rtdb.asia-southeast1.firebasedatabase.app",
+    roomId: "pea-main",
+  };
+  let cloudConfig = { ...DEFAULT_CLOUD_CONFIG };
   let cloudSyncTimer = null;
 
   const setMap = new Map();
@@ -499,7 +503,7 @@
       const saved = localStorage.getItem(CLOUD_CONFIG_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.fbUrl) {
+        if (parsed && typeof parsed.fbUrl === "string") {
           cloudConfig = { fbUrl: parsed.fbUrl, roomId: parsed.roomId || "pea-main" };
         }
       }
@@ -840,7 +844,7 @@
 
     $("btnDisconnectCloud").addEventListener("click", () => {
       cloudConfig = { fbUrl: "", roomId: "pea-main" };
-      localStorage.removeItem(CLOUD_CONFIG_KEY);
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
       updateCloudStatusUI();
       showCloudMsg("ยกเลิกการเชื่อมต่อคลาวด์แล้ว (กลับเป็นเก็บเฉพาะในเครื่อง)", false);
     });

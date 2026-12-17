@@ -795,59 +795,7 @@
       renderAll();
     });
 
-    // Cloud Sync Modal events
-    $("btnCloudSync").addEventListener("click", () => {
-      $("cloudFbUrl").value = cloudConfig.fbUrl || "";
-      $("cloudRoomId").value = cloudConfig.roomId || "pea-main";
-      $("cloudModalMsg").classList.add("hidden");
-      $("cloudModal").classList.remove("hidden");
-    });
-
-    $("btnCloseCloudModal").addEventListener("click", () => {
-      $("cloudModal").classList.add("hidden");
-    });
-
-    $("cloudModal").addEventListener("click", (e) => {
-      if (e.target.id === "cloudModal") $("cloudModal").classList.add("hidden");
-    });
-
-    $("btnCloudPull").addEventListener("click", () => pullFromCloud(false));
-
-    $("btnSaveCloud").addEventListener("click", async () => {
-      const fbUrl = $("cloudFbUrl").value.trim().replace(/\/+$/, "");
-      const roomId = ($("cloudRoomId").value.trim() || "pea-main").replace(/[^a-zA-Z0-9_-]/g, "_");
-      if (!fbUrl || !fbUrl.startsWith("https://")) {
-        showCloudMsg("กรุณาใส่ Firebase Realtime Database URL ที่ขึ้นต้นด้วย https://", true);
-        return;
-      }
-      cloudConfig = { fbUrl, roomId };
-      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
-      updateCloudStatusUI("🟡 กำลังทดสอบ...");
-      await pullFromCloud(true);
-    });
-
-    $("btnCopyCloudLink").addEventListener("click", async () => {
-      const fbUrl = ($("cloudFbUrl").value.trim() || cloudConfig.fbUrl || "").replace(/\/+$/, "");
-      const roomId = ($("cloudRoomId").value.trim() || cloudConfig.roomId || "pea-main").replace(/[^a-zA-Z0-9_-]/g, "_");
-      if (!fbUrl) {
-        showCloudMsg("กรุณาใส่ Firebase URL ก่อนคัดลอกลิงก์ครับ", true);
-        return;
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?fb=${encodeURIComponent(fbUrl)}&room=${encodeURIComponent(roomId)}`;
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        showCloudMsg("คัดลอกลิงก์แล้ว! ส่งเข้า LINE แล้วเปิดบน iPhone ได้เลยครับ", false);
-      } catch {
-        prompt("คัดลอกลิงก์นี้ไปเปิดบน iPhone:", shareUrl);
-      }
-    });
-
-    $("btnDisconnectCloud").addEventListener("click", () => {
-      cloudConfig = { fbUrl: "", roomId: "pea-main" };
-      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
-      updateCloudStatusUI();
-      showCloudMsg("ยกเลิกการเชื่อมต่อคลาวด์แล้ว (กลับเป็นเก็บเฉพาะในเครื่อง)", false);
-    });
+    // Cloud sync runs silently in the background
 
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".ac-input") && !e.target.closest("#floatingAcDropdown")) {

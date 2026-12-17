@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบประมาณการก่อสร้างขยายเขตระบบไฟฟ้า (PEA 22 kV / LV)</title>
-  <link rel="stylesheet" href="styles.css?v=20261217d" />
+  <link rel="stylesheet" href="styles.css?v=20261217e" />
 </head>
 <body>
   <header class="topbar">
@@ -39,12 +39,6 @@
         <span id="jobCountBadge" class="pill pill-purple">1 งาน</span>
       </div>
       <div class="job-switcher-right">
-        <button type="button" id="btnCloudSync" class="btn btn-ghost btn-sm" title="ตั้งค่าซิงค์ข้อมูลออนไลน์ระหว่าง iPhone และคอมพิวเตอร์">
-          ☁️ <span id="cloudStatusText">ยังไม่เชื่อมคลาวด์</span>
-        </button>
-        <button type="button" id="btnCloudPull" class="btn btn-ghost btn-sm hidden" title="ดึงข้อมูลล่าสุดจากคลาวด์">
-          🔄 ซิงค์ล่าสุด
-        </button>
         <button type="button" id="btnNewJobBar" class="btn btn-primary btn-sm">+ เพิ่มงานใหม่</button>
         <button type="button" id="btnDeleteJob" class="btn btn-danger btn-sm">ลบงานนี้</button>
       </div>
@@ -105,44 +99,8 @@
     </section>
   </main>
 
-  <!-- Modal ตั้งค่าซิงค์ข้อมูลออนไลน์ (Firebase Realtime Database ฟรี) -->
-  <div id="cloudModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3>☁️ ซิงค์ข้อมูลออนไลน์ฟรี (iPhone ↔ คอมพิวเตอร์)</h3>
-        <button type="button" id="btnCloseCloudModal" class="btn btn-ghost btn-sm">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="cloud-guide">
-          <strong>วิธีเปิดฐานข้อมูลฟรี 1 นาที (Firebase Spark Plan — ฟรีตลอดชีพ):</strong>
-          <ol>
-            <li>เข้า <code>console.firebase.google.com</code> (ใช้บัญชี Gmail) → กด <strong>Create a project</strong></li>
-            <li>เมนูซ้ายเลือก <strong>Build → Realtime Database → Create Database</strong> (เลือก Singapore → Start in <strong>test mode</strong>)</li>
-            <li>คัดลอกลิงก์ URL (เช่น <code>https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app</code>) มาวางด้านล่าง</li>
-          </ol>
-        </div>
-        <div class="form-grid" style="margin-top:10px;">
-          <div class="form-group span-2">
-            <label for="cloudFbUrl">Firebase Realtime Database URL</label>
-            <input type="text" id="cloudFbUrl" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app" />
-          </div>
-          <div class="form-group span-2">
-            <label for="cloudRoomId">รหัสทีม / ห้องเก็บข้อมูล (ใช้ชื่อเดียวกันทั้ง iPhone และคอมฯ)</label>
-            <input type="text" id="cloudRoomId" placeholder="เช่น pea-team-1" value="pea-main" />
-          </div>
-        </div>
-        <div id="cloudModalMsg" class="cloud-msg hidden"></div>
-        <div class="modal-actions">
-          <button type="button" id="btnSaveCloud" class="btn btn-primary">✅ บันทึก &amp; เชื่อมต่อ</button>
-          <button type="button" id="btnCopyCloudLink" class="btn btn-accent">📋 คัดลอกลิงก์ส่งเข้า iPhone</button>
-          <button type="button" id="btnDisconnectCloud" class="btn btn-danger">🔌 ยกเลิกการเชื่อมต่อ</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="data.js?v=20261217d"></script>
+  <script src="data.js?v=20261217e"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261217d"></script>
+  <script src="app.js?v=20261217e"></script>
 </body>
 </html>

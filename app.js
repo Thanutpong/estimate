@@ -1,4 +1,7 @@
 (() => {
+  const raw = window.PEA_DATA || { materials: [], sets: [], frequent: [], customSets: [] };
+  const customTrSets = (raw.customSets || []).filter((cs) => cs.title && cs.title.includes("หม้อแปลง"));
+
   const CATEGORIES = [
     { id: "HV_01.1", label: "แรงสูง 01.1", group: "แรงสูง" },
     { id: "HV_02.1", label: "แรงสูง 02.1", group: "แรงสูง" },
@@ -75,6 +78,77 @@
     ["20503", "CSC — SET OF EQUIPMENT FOR CABLE SPACER INS. (20503) [ใช้บ่อย]"],
     ["LED_9", "ชุดโคมไฟ LED 20 W บนเสา 9 [ชุดSETทำเอง]"],
     ["LED_12", "ชุดโคมไฟ LED 20 W บนเสา 12.20 [ชุดSETทำเอง]"],
+    ...customTrSets.map((cs, idx) => [`CUSTOM_TR_${idx}`, `${cs.title} [ชุดSETทำเอง]`]),
+  ];
+
+  function formatTrQuickLabel(title) {
+    const m = title.match(/(\d+\s*kVA).*?(แขวน|นั่งร้าน).*?(X-ARM|A-ARM)/i);
+    if (!m) return "+ " + title.replace(" บ้านจัดสรร", "");
+    const arm = m[3].toUpperCase().startsWith("X") ? "X" : "A";
+    return `+ ${m[1].replace(/\s+/g, "")} ${m[2]} ${arm}`;
+  }
+
+  const ESTATE_DEPTS = [
+    {
+      key: "HV",
+      title: "แผนกแรงสูง",
+      defaultCat: "HV_03.1",
+      catIds: ["HV_01.1", "HV_02.1", "HV_02.2", "HV_03.1"],
+      quickPicks: [
+        { label: "+ เสา 12.20 ม.", code: "1000010012" },
+        { label: "+ เสา 14.30 ม.", code: "1000010013" },
+        { label: "+ เทโคนแรงสูง (14202)", code: "14202" },
+        { label: "+ BA บนเสา 12.20", code: "BA_12" },
+        { label: "+ BA บนเสา 14.30", code: "BA_14" },
+        { label: "+ BA AL บนเสา 12.20", code: "BA_AL_12" },
+        { label: "+ BA AL บนเสา 14.30", code: "BA_AL_14" },
+      ],
+    },
+    {
+      key: "TR",
+      title: "แผนกหม้อแปลง",
+      defaultCat: "TR_02.1",
+      catIds: ["TR_01.1", "TR_02.1", "TR_02.2"],
+      quickPicks: customTrSets.map((cs, idx) => ({
+        label: formatTrQuickLabel(cs.title),
+        code: `CUSTOM_TR_${idx}`,
+      })),
+    },
+    {
+      key: "LV",
+      title: "แผนกแรงต่ำ",
+      defaultCat: "LV_02.1",
+      catIds: ["LV_01.1", "LV_02.1", "LV_02.2"],
+      quickPicks: [
+        { label: "+ เสา 9 ม.", code: "1000010002" },
+        { label: "+ เทโคนแรงต่ำ (14201)", code: "14201" },
+        { label: "+ เสา 12.20 ม.", code: "1000010012" },
+        { label: "+ เทโคนแรงสูง (14202)", code: "14202" },
+        { label: "+ R4SP เสา 9 (10001)", code: "10001" },
+        { label: "+ R4DE95 เสา 9 (10005)", code: "10005" },
+        { label: "+ R4DDE95 เสา 9 (10053)", code: "10053" },
+        { label: "+ R4SP 12.20 (10401)", code: "10401" },
+        { label: "+ R4DE95 12.20 (10405)", code: "10405" },
+        { label: "+ R4DDE95 12.20 (10453)", code: "10453" },
+      ],
+    },
+    {
+      key: "SL",
+      title: "แผนกไฟสาธารณะ",
+      defaultCat: "SL_02.2",
+      catIds: ["SL_02.2"],
+      quickPicks: [
+        { label: "+ ชุดโคมไฟ LED 20 W (เสา 9 ม.)", code: "LED_9" },
+        { label: "+ ชุดโคมไฟ LED 20 W (เสา 12.20 ม.)", code: "LED_12" },
+        { label: "+ Photo switch (14464)", code: "14464" },
+        { label: "+ CVSP เสา 9 (10031)", code: "10031" },
+        { label: "+ CVDE เสา 9 (10032)", code: "10032" },
+        { label: "+ CVDDE เสา 9 (10071)", code: "10071" },
+        { label: "+ CVSP 12.20 (10431)", code: "10431" },
+        { label: "+ CVDE 12.20 (10432)", code: "10432" },
+        { label: "+ CVDDE 12.20 (10471)", code: "10471" },
+      ],
+    },
   ];
 
   const SYNONYMS = [
@@ -100,12 +174,12 @@
     ["ไฟสาธารณะ", "street light lamp"],
     ["มิเตอร์", "meter"],
     ["สายไฟ", "cable conductor wire"],
+    ["acsr", "conductor al bare"],
   ];
 
   const STORAGE_KEY = "pea_boq_estimator_v2";
   const JOBS_STORAGE_KEY = "pea_boq_jobs_v3";
 
-  const raw = window.PEA_DATA || { materials: [], sets: [], frequent: [] };
   const setMap = new Map();
   const matMap = new Map();
   const freqMap = new Map();
@@ -297,11 +371,32 @@
     };
   }
 
+  function createDefaultEstate() {
+    return {
+      depts: {
+        HV: [],
+        TR: [],
+        LV: [],
+        SL: [],
+      },
+      wire: {
+        code: "1020050000",
+        name: "CABLE,AERIAL,AL 22 kV. 1x50 sq.mm.",
+        phases: 3,
+        span: 100,
+        unitMode: "m",
+        catId: "HV_03.1",
+      },
+    };
+  }
+
   function createEmptyJob() {
     return {
       id: uid(),
+      mode: "pole",
       meta: { jobName: "", reqNo: "" },
       poles: [createDefaultPole()],
+      estate: createDefaultEstate(),
       extraItems: [],
     };
   }
@@ -349,16 +444,33 @@
     });
   }
 
+  function normalizeEstate(est) {
+    const def = createDefaultEstate();
+    if (!est || typeof est !== "object") return def;
+    const depts = { HV: [], TR: [], LV: [], SL: [] };
+    if (est.depts && typeof est.depts === "object") {
+      Object.keys(depts).forEach((k) => {
+        if (Array.isArray(est.depts[k])) depts[k] = est.depts[k];
+      });
+    }
+    return {
+      depts,
+      wire: { ...def.wire, ...(est.wire || {}) },
+    };
+  }
+
   function saveState() {
     try {
       const cleanJobs = jobsStore.jobs.map((job) => ({
         id: job.id,
+        mode: job.mode === "estate" ? "estate" : "pole",
         meta: job.meta || { jobName: "", reqNo: "" },
         poles: (job.poles || []).map((p) => ({
           ...p,
           polePhotoDataUrl:
             p.polePhotoDataUrl && p.polePhotoDataUrl.length > 200000 ? "" : p.polePhotoDataUrl,
         })),
+        estate: job.estate || createDefaultEstate(),
         extraItems: job.extraItems || [],
       }));
       localStorage.setItem(
@@ -378,8 +490,10 @@
         if (Array.isArray(parsed.jobs) && parsed.jobs.length > 0) {
           jobsStore.jobs = parsed.jobs.map((j) => ({
             id: j.id || uid(),
+            mode: j.mode === "estate" ? "estate" : "pole",
             meta: j.meta || { jobName: "", reqNo: "" },
             poles: normalizePoles(j.poles),
+            estate: normalizeEstate(j.estate),
             extraItems: Array.isArray(j.extraItems) ? j.extraItems : [],
           }));
           const found = jobsStore.jobs.find((j) => j.id === parsed.activeJobId);
@@ -408,6 +522,30 @@
   function syncActiveJobInputs() {
     $("jobName").value = state.meta.jobName || "";
     $("reqNo").value = state.meta.reqNo || "";
+    renderModeUI();
+  }
+
+  function renderModeUI() {
+    const mode = state.mode === "estate" ? "estate" : "pole";
+    const btnPole = $("btnModePole");
+    const btnEstate = $("btnModeEstate");
+    const poleWrap = $("poleModeWrap");
+    const estateWrap = $("estateModeWrap");
+    const titleEl = $("section1Title");
+    const pillEl = $("section1Pill");
+    if (btnPole) btnPole.classList.toggle("active", mode === "pole");
+    if (btnEstate) btnEstate.classList.toggle("active", mode === "estate");
+    if (poleWrap) poleWrap.classList.toggle("hidden", mode !== "pole");
+    if (estateWrap) estateWrap.classList.toggle("hidden", mode !== "estate");
+    if (titleEl) {
+      titleEl.textContent =
+        mode === "estate"
+          ? "1. ข้อมูลโครงการ & กรอกจำนวนรวม (โหมดบ้านจัดสรร / ที่ดินแบ่งขาย)"
+          : "1. ข้อมูลงาน สภาพเสาปัจจุบัน & เปลี่ยนเป็นเสาใหม่ (รายต้น)";
+    }
+    if (pillEl) {
+      pillEl.textContent = mode === "estate" ? "กรอกจำนวนรวม" : "กรอกทีละต้น";
+    }
   }
 
   function renderJobSelector() {
@@ -477,6 +615,18 @@
     $("btnDeleteJob").addEventListener("click", deleteCurrentJob);
     $("jobSelector").addEventListener("change", (e) => switchJob(e.target.value));
 
+    ["btnModePole", "btnModeEstate"].forEach((id) => {
+      const btn = $(id);
+      if (btn) {
+        btn.addEventListener("click", () => {
+          state.mode = btn.dataset.mode === "estate" ? "estate" : "pole";
+          saveState();
+          renderModeUI();
+          renderAll();
+        });
+      }
+    });
+
     $("btnAddPoleCard").addEventListener("click", () => {
       state.poles.push(createDefaultPole());
       saveState();
@@ -490,6 +640,7 @@
     $("btnClearAll").addEventListener("click", () => {
       if (!confirm("ต้องการล้างข้อมูลเสาและอุปกรณ์ทั้งหมดในงานนี้หรือไม่?")) return;
       state.poles = [createDefaultPole()];
+      state.estate = createDefaultEstate();
       state.extraItems = [];
       saveState();
       renderJobSelector();
@@ -661,6 +812,20 @@
       upsertIntoList(pole.items, buildItemObject(targetCat, "1010180100", 2, 0, 0, label));
       upsertIntoList(pole.items, buildItemObject(targetCat, boltCode, 1, 0, 0, label));
       upsertIntoList(pole.items, buildItemObject(targetCat, "1020320010", 2, 0, 0, label));
+    } else if (head && head.startsWith("CUSTOM_TR_")) {
+      const idx = Number(head.replace("CUSTOM_TR_", ""));
+      const cs = customTrSets[idx];
+      const targetCat = catId.startsWith("TR_") ? catId : "TR_02.1";
+      if (cs && Array.isArray(cs.items)) {
+        cs.items.forEach((sub) => {
+          const q = Number(sub.qtyRaw);
+          const finalQty = Number.isFinite(q) ? roundQty(q) : 0;
+          upsertIntoList(
+            pole.items,
+            buildItemObject(targetCat, sub.code, finalQty, 0, 0, sub.note || "")
+          );
+        });
+      }
     } else if (head) {
       upsertIntoList(pole.items, buildItemObject(catId, head, 1, 0, 0, "ชุดหัวเสาใหม่"));
     }
@@ -767,8 +932,374 @@
   }
 
   function renderAll() {
+    renderModeUI();
     renderPoles();
+    renderEstateMode();
     renderSummary();
+  }
+
+  function renderEstateMode() {
+    const wrap = $("estateModeWrap");
+    if (!wrap) return;
+    if (!state.estate || !state.estate.depts) state.estate = normalizeEstate(state.estate);
+    const est = state.estate;
+    const wire = est.wire || createDefaultEstate().wire;
+
+    const wireCatOpts = CATEGORIES.map(
+      (c) => `<option value="${c.id}" ${c.id === wire.catId ? "selected" : ""}>${c.label}</option>`
+    ).join("");
+    const totalMeters = roundQty((Number(wire.phases) || 1) * (Number(wire.span) || 0));
+    const wirePreviewText =
+      wire.unitMode === "km"
+        ? `${roundQty(totalMeters / 1000)} กม. (${totalMeters} ม.)`
+        : `${totalMeters} ม. (${roundQty(totalMeters / 1000)} กม.)`;
+
+    const deptsHtml = ESTATE_DEPTS.map((dept) => {
+      const items = est.depts[dept.key] || [];
+      const deptCats = CATEGORIES.filter((c) => dept.catIds.includes(c.id));
+      const quickBtns = dept.quickPicks
+        .map(
+          (qp) =>
+            `<button type="button" class="quick-pick-btn" data-dept="${dept.key}" data-code="${escapeAttr(qp.code)}">${escapeHtml(qp.label)}</button>`
+        )
+        .join("");
+
+      const rowsHtml =
+        items.length === 0
+          ? `<tr><td colspan="10" style="text-align:center;color:#64748b;padding:12px;">ยังไม่มีอุปกรณ์ใน${escapeHtml(dept.title)} — กดปุ่มเพิ่มด่วนด้านบน หรือกด <strong>"+ เพิ่มอุปกรณ์ / รายการเพิ่มเติม"</strong> ด้านล่าง</td></tr>`
+          : items
+              .map((it, idx) => {
+                const itemCatOpts = deptCats
+                  .map(
+                    (c) => `<option value="${c.id}" ${c.id === it.catId ? "selected" : ""}>${c.label}</option>`
+                  )
+                  .join("");
+                const isSet = it.type === "set" && it.code && setMap.has(it.code);
+                const isExpanded = isSet && expandedSetIds.has(it.id);
+                const expandBtn = isSet
+                  ? `<button type="button" class="btn btn-ghost btn-sm btn-toggle-dept-set" data-id="${it.id}">${isExpanded ? "ซ่อน" : "ดูชุดSET"}</button>`
+                  : "";
+                const setInfo = isExpanded ? setMap.get(it.code) : null;
+                const detailRow =
+                  setInfo && setInfo.items && setInfo.items.length > 0
+                    ? `<tr class="set-detail-row"><td colspan="10" style="background:#f8fafc;padding:8px 16px;"><div style="font-size:12px;color:#334155;"><strong>ไส้ในชุด SET ${escapeHtml(it.code)} (${setInfo.items.length} รายการ):</strong><div style="margin-top:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 14px;">${setInfo.items.map((sub) => `<div>• <code>${escapeHtml(sub.code)}</code> ${escapeHtml(sub.name)} — <strong>${roundQty(sub.qty * (Number(it.qtyNew) || 1))}</strong> ${escapeHtml(sub.unit)}</div>`).join("")}</div></div></td></tr>`
+                    : "";
+                return `
+                  <tr>
+                    <td class="m-hide-mobile">${idx + 1}</td>
+                    <td class="m-full" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
+                      <div class="autocomplete-wrap">
+                        <input type="text" class="inline-input ac-input" data-scope="dept" data-dept="${dept.key}" data-id="${it.id}" placeholder="พิมพ์ค้นหาอุปกรณ์/ชุดSET เช่น SP, เทโคน, สายไฟ..." value="${escapeAttr(it.name)}" />
+                      </div>
+                    </td>
+                    <td class="m-hide-mobile"><code>${escapeHtml(it.code || "-")}</code></td>
+                    <td class="m-hide-mobile">${escapeHtml(it.unit)}</td>
+                    <td class="num" data-label="ติดตั้งใหม่"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
+                    <td class="num" data-label="รื้อถอน"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
+                    <td class="num" data-label="นำกลับมาใช้"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
+                    <td class="m-full" data-label="หมวดงาน">
+                      <select class="inline-input dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="catId">${itemCatOpts}</select>
+                    </td>
+                    <td class="m-full" data-label="หมายเหตุ"><input type="text" class="inline-input dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
+                    <td class="m-actions">
+                      ${expandBtn}
+                      <button type="button" class="btn btn-danger btn-sm btn-del-dept-item" data-dept="${dept.key}" data-id="${it.id}">ลบ</button>
+                    </td>
+                  </tr>
+                  ${detailRow}
+                `;
+              })
+              .join("");
+
+      return `
+        <div class="estate-group" data-dept-box="${dept.key}">
+          <div class="estate-group-head">
+            <h3>${escapeHtml(dept.title)}</h3>
+            <span class="pill pill-purple">${items.length} รายการ</span>
+          </div>
+          <div class="quick-picks-bar">
+            <div class="quick-mult-wrap">
+              <label>จำนวน:</label>
+              <input type="number" min="1" step="1" value="1" class="quick-mult-input" data-dept="${dept.key}" title="จำนวนที่ต้องการเพิ่มเมื่อกดปุ่มลัด" />
+            </div>
+            ${
+              dept.key === "HV"
+                ? `<div class="quick-mult-wrap">
+                     <label>Line Post (ต่อชุด BA):</label>
+                     <input type="number" min="0" step="1" value="0" class="quick-mult-input quick-lp-input" data-dept="HV" title="จำนวนลูกถ้วย Line Post (1030010002) ต่อ 1 ชุด BA" />
+                   </div>`
+                : ""
+            }
+            ${quickBtns}
+          </div>
+          <div class="pole-items-box" style="border:none;border-radius:0;">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:42px;">ที่</th>
+                    <th>รายการอุปกรณ์ (พิมพ์ค้นหาคำใกล้เคียง)</th>
+                    <th style="width:110px;">รหัสพัสดุ</th>
+                    <th style="width:65px;">หน่วย</th>
+                    <th style="width:82px;" class="num">ติดตั้งใหม่</th>
+                    <th style="width:82px;" class="num">รื้อถอน</th>
+                    <th style="width:88px;" class="num">นำกลับมาใช้</th>
+                    <th style="width:155px;min-width:155px;">หมวดงาน</th>
+                    <th style="width:130px;">หมายเหตุ</th>
+                    <th style="width:120px;">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+            <div class="pole-items-footer">
+              <button type="button" class="btn btn-primary btn-sm btn-add-dept-item" data-dept="${dept.key}">
+                + เพิ่มอุปกรณ์ / รายการเพิ่มเติม (${escapeHtml(dept.title)})
+              </button>
+              ${
+                items.length > 0
+                  ? `<button type="button" class="btn btn-danger btn-sm btn-clear-dept-items" data-dept="${dept.key}">🗑️ ลบทั้งหมดในแผนกนี้</button>`
+                  : ""
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    wrap.innerHTML = `
+      <div class="estate-sections">
+        <div class="estate-group">
+          <div class="estate-group-head">
+            <h3>สายไฟโครงการ</h3>
+          </div>
+          <div style="padding:12px;">
+            <div class="wire-grid">
+              <div class="form-group span-2">
+                <label>ค้นหาชนิด/ขนาดสายไฟ</label>
+                <div class="autocomplete-wrap">
+                  <input type="text" id="estWireSearchInput" class="ac-input" data-scope="estate-wire" placeholder="พิมพ์ค้นหาสายไฟ เช่น SAC, ACSR, ABCN, THW, 50, 185..." value="${escapeAttr(wire.name || "")}" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>จำนวนเส้น / เฟส</label>
+                <select id="estWirePhases">
+                  <option value="3" ${Number(wire.phases) === 3 ? "selected" : ""}>3 เฟส (3 เส้น)</option>
+                  <option value="1" ${Number(wire.phases) === 1 ? "selected" : ""}>1 เส้น (เดี่ยว)</option>
+                  <option value="2" ${Number(wire.phases) === 2 ? "selected" : ""}>1 เฟส (2 เส้น)</option>
+                  <option value="4" ${Number(wire.phases) === 4 ? "selected" : ""}>3 เฟส 4 สาย (4 เส้น)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>ระยะทางรวม (เมตร)</label>
+                <input type="number" id="estWireSpan" min="0" step="any" value="${wire.span ?? 100}" />
+              </div>
+              <div class="form-group">
+                <label>หน่วย</label>
+                <select id="estWireUnit">
+                  <option value="m" ${wire.unitMode !== "km" ? "selected" : ""}>เมตร</option>
+                  <option value="km" ${wire.unitMode === "km" ? "selected" : ""}>กม.</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>ลงแผนก / หมวดงาน</label>
+                <select id="estWireCat">${wireCatOpts}</select>
+              </div>
+              <div class="form-group span-2">
+                <label>ปริมาณสุทธิ (จำนวนเส้น × ระยะทาง)</label>
+                <div id="estWirePreview" class="calc-preview">${wirePreviewText}</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button type="button" id="btnEstAddWire" class="btn btn-primary">+ เพิ่มสายไฟลงแผนกที่เลือก</button>
+            </div>
+          </div>
+        </div>
+
+        ${deptsHtml}
+      </div>
+    `;
+
+    // Bind quick-pick buttons per department
+    wrap.querySelectorAll(".quick-pick-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const deptKey = btn.dataset.dept;
+        const code = btn.dataset.code;
+        const dept = ESTATE_DEPTS.find((d) => d.key === deptKey);
+        if (!dept) return;
+        const multInput = wrap.querySelector(`.quick-mult-input[data-dept="${deptKey}"]`);
+        const mult = Math.max(1, Number(multInput?.value) || 1);
+        const list = est.depts[deptKey];
+        const catId = dept.defaultCat;
+        if (code === "BA_12" || code === "BA_14" || code === "BA_AL_12" || code === "BA_AL_14") {
+          const lpInput = wrap.querySelector(`.quick-lp-input[data-dept="HV"]`);
+          const lpPerSet = Math.max(0, Number(lpInput?.value) || 0);
+          const isAlley = code === "BA_AL_12" || code === "BA_AL_14";
+          const is1430 = code === "BA_14" || code === "BA_AL_14";
+          const setCode = isAlley ? "20235" : "20214";
+          const setNote = is1430
+            ? isAlley
+              ? "เปลี่ยน 1010110207 เป็น 1010110209 และ 1010130001 เป็น 1010130003"
+              : "เปลี่ยน 1010110203 เป็น 1010110204 และ 1010130002 เป็น 1010130003"
+            : isAlley
+            ? "ชุด BA AL (12.20 ม.)"
+            : "ชุด BA (12.20 ม.)";
+          upsertIntoList(list, buildItemObject(catId, setCode, mult, 0, 0, setNote));
+          upsertIntoList(
+            list,
+            buildItemObject(catId, "1030010002", lpPerSet * mult, 0, 0, "ใส่จำนวนตามหน้างาน")
+          );
+          upsertIntoList(list, buildItemObject(catId, "1010100000", mult, 0, 0, "ลวดผูกสาย"));
+          upsertIntoList(
+            list,
+            buildItemObject(
+              catId,
+              "1010180201",
+              (lpPerSet + 2) * mult,
+              0,
+              0,
+              `ตามจำนวน 1030010002 (${lpPerSet * mult}) + อีก 2 ในชุด SET ${setCode}`
+            )
+          );
+          if (!isAlley) {
+            upsertIntoList(list, buildItemObject(catId, "1010210304", -1 * mult, 0, 0, "หักออกจากชุด SET 20214"));
+          }
+        } else if (code === "LED_9" || code === "LED_12") {
+          const boltCode = code === "LED_9" ? "1010110203" : "1010110204";
+          const note = code === "LED_9" ? "ชุดโคมไฟ LED 20 W บนเสา 9" : "ชุดโคมไฟ LED 20 W บนเสา 12.20";
+          upsertIntoList(list, buildItemObject(catId, "1070010400", mult, 0, 0, note));
+          upsertIntoList(list, buildItemObject(catId, "1010180100", 2 * mult, 0, 0, note));
+          upsertIntoList(list, buildItemObject(catId, boltCode, mult, 0, 0, note));
+          upsertIntoList(list, buildItemObject(catId, "1020320010", 2 * mult, 0, 0, note));
+        } else if (code.startsWith("CUSTOM_TR_")) {
+          const idx = Number(code.replace("CUSTOM_TR_", ""));
+          const cs = customTrSets[idx];
+          if (cs && Array.isArray(cs.items)) {
+            cs.items.forEach((sub) => {
+              const q = Number(sub.qtyRaw);
+              const finalQty = Number.isFinite(q) ? roundQty(q * mult) : 0;
+              upsertIntoList(
+                list,
+                buildItemObject(catId, sub.code, finalQty, 0, 0, sub.note || "")
+              );
+            });
+          }
+        } else {
+          upsertIntoList(list, buildItemObject(catId, code, mult, 0, 0, ""));
+        }
+        saveState();
+        renderEstateMode();
+        renderSummary();
+      });
+    });
+
+    // Bind add blank row / clear per department
+    wrap.querySelectorAll(".btn-add-dept-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const deptKey = btn.dataset.dept;
+        const dept = ESTATE_DEPTS.find((d) => d.key === deptKey);
+        if (!dept) return;
+        const newId = uid();
+        est.depts[deptKey].push({
+          id: newId,
+          catId: dept.defaultCat,
+          code: "",
+          name: "",
+          unit: "ชิ้น",
+          type: "material",
+          qtyNew: 1,
+          qtyRemove: 0,
+          qtyReuse: 0,
+          note: "",
+        });
+        saveState();
+        renderEstateMode();
+        renderSummary();
+        const inp = wrap.querySelector(`.ac-input[data-dept="${deptKey}"][data-id="${newId}"]`);
+        if (inp) inp.focus();
+      });
+    });
+
+    wrap.querySelectorAll(".btn-clear-dept-items").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const deptKey = btn.dataset.dept;
+        est.depts[deptKey] = [];
+        saveState();
+        renderEstateMode();
+        renderSummary();
+      });
+    });
+
+    wrap.querySelectorAll(".dept-item-field").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const list = est.depts[inp.dataset.dept];
+        const item = list && list.find((x) => x.id === inp.dataset.id);
+        if (!item) return;
+        const f = inp.dataset.field;
+        item[f] = f === "note" || f === "catId" ? inp.value : roundQty(inp.value);
+        saveState();
+        renderSummary();
+      });
+    });
+
+    wrap.querySelectorAll(".btn-del-dept-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const deptKey = btn.dataset.dept;
+        est.depts[deptKey] = (est.depts[deptKey] || []).filter((x) => x.id !== btn.dataset.id);
+        saveState();
+        renderEstateMode();
+        renderSummary();
+      });
+    });
+
+    wrap.querySelectorAll(".btn-toggle-dept-set").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        if (expandedSetIds.has(id)) expandedSetIds.delete(id);
+        else expandedSetIds.add(id);
+        renderEstateMode();
+      });
+    });
+
+    // Bind Estate wire calculator (no slack %)
+    const syncWireFromDom = () => {
+      est.wire = {
+        ...est.wire,
+        phases: Number($("estWirePhases").value) || 1,
+        span: Number($("estWireSpan").value) || 0,
+        unitMode: $("estWireUnit").value,
+        catId: $("estWireCat").value,
+      };
+      const tm = roundQty(est.wire.phases * est.wire.span);
+      $("estWirePreview").textContent =
+        est.wire.unitMode === "km"
+          ? `${roundQty(tm / 1000)} กม. (${tm} ม.)`
+          : `${tm} ม. (${roundQty(tm / 1000)} กม.)`;
+      saveState();
+    };
+    ["estWirePhases", "estWireSpan", "estWireUnit", "estWireCat"].forEach((id) => {
+      $(id).addEventListener("input", syncWireFromDom);
+      $(id).addEventListener("change", syncWireFromDom);
+    });
+    $("btnEstAddWire").addEventListener("click", () => {
+      syncWireFromDom();
+      if (!est.wire.code) {
+        alert("กรุณาเลือกชนิดสายไฟจากช่องค้นหาก่อนครับ");
+        return;
+      }
+      const tm = est.wire.phases * est.wire.span;
+      const qty = est.wire.unitMode === "km" ? roundQty(tm / 1000) : roundQty(tm);
+      const unitLabel = est.wire.unitMode === "km" ? "กม." : "ม.";
+      const note = `สายไฟโครงการ (${est.wire.phases} เส้น x ${est.wire.span} ม.)`;
+      const deptKey = est.wire.catId.split("_")[0]; // HV, TR, LV, SL
+      const targetList = est.depts[deptKey] || est.depts.HV;
+      upsertIntoList(targetList, buildItemObject(est.wire.catId, est.wire.code, qty, 0, 0, note, unitLabel));
+      saveState();
+      renderEstateMode();
+      renderSummary();
+    });
+
+    bindAutocompleteInputs(wrap);
   }
 
   function renderPoles() {
@@ -1102,17 +1633,36 @@
 
   function getAllBoqRecords() {
     const records = [];
-    state.poles.forEach((pole, pIdx) => {
-      pole.items.forEach((it) => {
-        records.push({
-          ...it,
-          _sourceType: "pole",
-          _poleIdx: pIdx,
-          _sourceLabel: `ต้นที่ ${pIdx + 1}`,
-          _ref: it,
+    const mode = state.mode === "estate" ? "estate" : "pole";
+
+    if (mode === "pole") {
+      state.poles.forEach((pole, pIdx) => {
+        pole.items.forEach((it) => {
+          records.push({
+            ...it,
+            _sourceType: "pole",
+            _poleIdx: pIdx,
+            _sourceLabel: `ต้นที่ ${pIdx + 1}`,
+            _ref: it,
+          });
         });
       });
-    });
+    } else if (state.estate && state.estate.depts) {
+      ESTATE_DEPTS.forEach((dept) => {
+        const list = state.estate.depts[dept.key] || [];
+        list.forEach((it) => {
+          records.push({
+            ...it,
+            _sourceType: "dept",
+            _deptKey: dept.key,
+            _poleIdx: -1,
+            _sourceLabel: dept.title,
+            _ref: it,
+          });
+        });
+      });
+    }
+
     state.extraItems.forEach((it) => {
       records.push({
         ...it,
@@ -1295,11 +1845,22 @@
             opt.addEventListener("mousedown", (e) => {
               e.preventDefault();
               const selected = catalog.find((c) => c.code === opt.dataset.code);
+              if (!selected) return;
+              if (scope === "estate-wire") {
+                state.estate.wire.code = selected.code;
+                state.estate.wire.name = selected.name;
+                saveState();
+                hideFloatingDropdown();
+                renderEstateMode();
+                return;
+              }
               const targetItem =
-                scope === "boq"
+                scope === "dept"
+                  ? (state.estate?.depts[inp.dataset.dept] || []).find((x) => x.id === id)
+                  : scope === "boq" || scope === "extra"
                   ? findSourceItem(inp.dataset.source, Number(inp.dataset.pidx), id)
                   : findSourceItem("pole", Number(inp.dataset.pidx), id);
-              if (selected && targetItem) {
+              if (targetItem) {
                 targetItem.code = selected.code;
                 targetItem.name = selected.name;
                 targetItem.unit = selected.unit;
@@ -1336,12 +1897,18 @@
       let timer = null;
       inp.addEventListener("focus", showDropdown);
       inp.addEventListener("input", () => {
-        const targetItem =
-          scope === "boq"
-            ? findSourceItem(inp.dataset.source, Number(inp.dataset.pidx), id)
-            : findSourceItem("pole", Number(inp.dataset.pidx), id);
-        if (targetItem) {
-          targetItem.name = inp.value;
+        if (scope === "estate-wire") {
+          state.estate.wire.name = inp.value;
+        } else {
+          const targetItem =
+            scope === "dept"
+              ? (state.estate?.depts[inp.dataset.dept] || []).find((x) => x.id === id)
+              : scope === "boq" || scope === "extra"
+              ? findSourceItem(inp.dataset.source, Number(inp.dataset.pidx), id)
+              : findSourceItem("pole", Number(inp.dataset.pidx), id);
+          if (targetItem) {
+            targetItem.name = inp.value;
+          }
         }
         clearTimeout(timer);
         timer = setTimeout(showDropdown, 60);
@@ -1489,31 +2056,41 @@
 
     const wb = XLSX.utils.book_new();
 
-    // Sheet 1: ข้อมูลงานและรายต้นเสา
+    // Sheet 1: ข้อมูลงานและรายต้นเสา / โครงการบ้านจัดสรร
     const infoRows = [
       ["ข้อมูลงานประมาณการก่อสร้างขยายเขตระบบไฟฟ้า", ""],
       ["ชื่องาน / โครงการ", state.meta.jobName || "-"],
       ["เลขคำร้อง / WBS", state.meta.reqNo || "-"],
-      ["จำนวนเสาที่บันทึกในข้อ 1 (ต้น)", state.poles.length],
-      ["", ""],
-      ["รายละเอียดรายต้นเสา", "รูปแบบติดตั้งเดิม", "ชนิดสายเดิม", "ขนาดสายเดิม", "มิเตอร์ (เครื่อง)", "ขนาดเสาใหม่", "หัวเสาใหม่", "เทโคน"],
+      ["โหมดประมาณการ", state.mode === "estate" ? "โหมดบ้านจัดสรร / ที่ดินแบ่งขาย" : "โหมดสำรวจรายต้น"],
     ];
-    state.poles.forEach((p, idx) => {
-      const foundations = [];
-      if (p.withFoundation) foundations.push("เทโคนแรงสูง (14202)");
-      if (p.withFoundationLV) foundations.push("เทโคนแรงต่ำ (14201)");
-      const foundationText = foundations.length > 0 ? foundations.join(", ") : "ไม่เทโคน";
-      infoRows.push([
-        `ต้นที่ ${idx + 1}`,
-        p.currentConfig || "-",
-        p.currentConductor || "-",
-        p.currentWireSize || "-",
-        Number(p.meterCount) || 0,
-        p.newPoleSize || "-",
-        p.newPoleHead || "-",
-        foundationText,
-      ]);
-    });
+    if (state.mode === "estate" && state.estate && state.estate.depts) {
+      infoRows.push(["", ""]);
+      infoRows.push(["สรุปจำนวนรายการแยกตามแผนก (โหมดบ้านจัดสรร)", "จำนวนรายการ"]);
+      ESTATE_DEPTS.forEach((dept) => {
+        const count = (state.estate.depts[dept.key] || []).filter((x) => x.code).length;
+        infoRows.push([dept.title, count]);
+      });
+    } else {
+      infoRows.push(["จำนวนเสาที่บันทึกในข้อ 1 (ต้น)", state.poles.length]);
+      infoRows.push(["", ""]);
+      infoRows.push(["รายละเอียดรายต้นเสา", "รูปแบบติดตั้งเดิม", "ชนิดสายเดิม", "ขนาดสายเดิม", "มิเตอร์ (เครื่อง)", "ขนาดเสาใหม่", "หัวเสาใหม่", "เทโคน"]);
+      state.poles.forEach((p, idx) => {
+        const foundations = [];
+        if (p.withFoundation) foundations.push("เทโคนแรงสูง (14202)");
+        if (p.withFoundationLV) foundations.push("เทโคนแรงต่ำ (14201)");
+        const foundationText = foundations.length > 0 ? foundations.join(", ") : "ไม่เทโคน";
+        infoRows.push([
+          `ต้นที่ ${idx + 1}`,
+          p.currentConfig || "-",
+          p.currentConductor || "-",
+          p.currentWireSize || "-",
+          Number(p.meterCount) || 0,
+          p.newPoleSize || "-",
+          p.newPoleHead || "-",
+          foundationText,
+        ]);
+      });
+    }
     const wsInfo = XLSX.utils.aoa_to_sheet(infoRows);
     wsInfo["!cols"] = [
       { wch: 30 },

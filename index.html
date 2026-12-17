@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบประมาณการก่อสร้างขยายเขตระบบไฟฟ้า (PEA 22 kV / LV)</title>
-  <link rel="stylesheet" href="styles.css?v=20261216b" />
+  <link rel="stylesheet" href="styles.css?v=20261216d" />
 </head>
 <body>
   <header class="topbar">
@@ -43,18 +43,28 @@
         <button type="button" id="btnDeleteJob" class="btn btn-danger btn-sm">ลบงานนี้</button>
       </div>
     </div>
-    <!-- ข้อ 1: ข้อมูลงาน + รายละเอียดรายต้นเสา (สภาพเดิม / เปลี่ยนเสาใหม่ / อุปกรณ์ติดตั้ง-รื้อถอน-นำกลับมาใช้) + ประมาณการสายไฟแยกจากเสา -->
+    <!-- แถบเลือกโหมดการทำงาน -->
+    <div class="mode-switcher-bar" role="tablist" aria-label="โหมดประมาณการ">
+      <button type="button" id="btnModePole" class="mode-tab active" data-mode="pole">
+        📍 โหมดสำรวจรายต้น <span class="mode-sub">(เหมาะกับงาน 1–5 ต้น / มีรื้อถอน)</span>
+      </button>
+      <button type="button" id="btnModeEstate" class="mode-tab" data-mode="estate">
+        🏘️ โหมดบ้านจัดสรร / ที่ดินแบ่งขาย <span class="mode-sub">(กรอกจำนวนรวมทั้งโครงการ)</span>
+      </button>
+    </div>
+
+    <!-- ข้อ 1: ข้อมูลงาน + โหมดรายต้น หรือ โหมดบ้านจัดสรร -->
     <section class="card">
       <div class="card-header">
-        <h2>1. ข้อมูลงาน สภาพเสาปัจจุบัน &amp; เปลี่ยนเป็นเสาใหม่ (รายต้น)</h2>
-        <span class="pill">กรอกทีละต้น</span>
+        <h2 id="section1Title">1. ข้อมูลงาน สภาพเสาปัจจุบัน &amp; เปลี่ยนเป็นเสาใหม่ (รายต้น)</h2>
+        <span id="section1Pill" class="pill">กรอกทีละต้น</span>
       </div>
       <div class="card-body">
-        <!-- ข้อมูลงานหลัก -->
+        <!-- ข้อมูลงานหลัก (ใช้ร่วมกันทั้ง 2 โหมด) -->
         <div class="job-meta-bar">
           <div class="form-group">
             <label for="jobName">ชื่องาน / โครงการ <span class="req">*</span></label>
-            <input type="text" id="jobName" placeholder="เช่น ขยายเขตระบบจำหน่าย 22 kV บ้าน..." />
+            <input type="text" id="jobName" placeholder="เช่น ขยายเขตระบบจำหน่าย 22 kV บ้านจัดสรร..." />
           </div>
           <div class="form-group">
             <label for="reqNo">เลขคำร้อง / WBS</label>
@@ -62,12 +72,16 @@
           </div>
         </div>
 
-        <!-- รายการเสาแต่ละต้น (ต้นที่ 1, ต้นที่ 2, ...) -->
-        <div id="polesContainer" class="poles-container"></div>
-
-        <div class="action-row" style="justify-content: flex-start; margin-top: 14px;">
-          <button type="button" id="btnAddPoleCard" class="btn btn-primary">+ เพิ่มต้นเสา</button>
+        <!-- โหมด 1: รายต้น -->
+        <div id="poleModeWrap">
+          <div id="polesContainer" class="poles-container"></div>
+          <div class="action-row" style="justify-content: flex-start; margin-top: 14px;">
+            <button type="button" id="btnAddPoleCard" class="btn btn-primary">+ เพิ่มต้นเสา</button>
+          </div>
         </div>
+
+        <!-- โหมด 2: บ้านจัดสรร / ที่ดินแบ่งขาย (กรอกจำนวนรวม) -->
+        <div id="estateModeWrap" class="hidden"></div>
       </div>
     </section>
 
@@ -85,8 +99,8 @@
     </section>
   </main>
 
-  <script src="data.js?v=20261216b"></script>
+  <script src="data.js?v=20261216d"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261216b"></script>
+  <script src="app.js?v=20261216d"></script>
 </body>
 </html>

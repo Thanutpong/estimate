@@ -179,6 +179,10 @@
 
   const STORAGE_KEY = "pea_boq_estimator_v2";
   const JOBS_STORAGE_KEY = "pea_boq_jobs_v3";
+  const CLOUD_CONFIG_KEY = "pea_cloud_config_v1";
+
+  let cloudConfig = { fbUrl: "", roomId: "pea-main" };
+  let cloudSyncTimer = null;
 
   const setMap = new Map();
   const matMap = new Map();
@@ -415,10 +419,15 @@
 
   function init() {
     populateCategorySelects();
+    loadCloudConfig();
     loadState();
     bindGlobalEvents();
     renderJobSelector();
     renderAll();
+    updateCloudStatusUI();
+    if (cloudConfig.fbUrl) {
+      pullFromCloud(false);
+    }
   }
 
   function populateCategorySelects() {
@@ -477,9 +486,137 @@
         JOBS_STORAGE_KEY,
         JSON.stringify({ activeJobId: jobsStore.activeJobId, jobs: cleanJobs })
       );
+      scheduleCloudPush(cleanJobs);
     } catch (e) {
       console.warn("Save state skipped:", e);
     }
+  }
+
+  function loadCloudConfig() {
+    try {
+      const saved = localStorage.getItem(CLOUD_CONFIG_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.fbUrl) {
+          cloudConfig = { fbUrl: parsed.fbUrl, roomId: parsed.roomId || "pea-main" };
+        }
+      }
+      const params = new URLSearchParams(window.location.search);
+      const fbParam = params.get("fb");
+      const roomParam = params.get("room");
+      if (fbParam && fbParam.startsWith("https://")) {
+        cloudConfig = {
+          fbUrl: fbParam.replace(/\/+$/, ""),
+          roomId: (roomParam || "pea-main").replace(/[^a-zA-Z0-9_-]/g, "_"),
+        };
+        localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    } catch (e) {
+      console.warn("Cloud config load error:", e);
+    }
+  }
+
+  function cloudEndpoint() {
+    if (!cloudConfig.fbUrl) return "";
+    const base = cloudConfig.fbUrl.replace(/\/+$/, "");
+    const room = encodeURIComponent(cloudConfig.roomId || "pea-main");
+    return `${base}/pea_boq/${room}.json`;
+  }
+
+  function updateCloudStatusUI(customText) {
+    const txtEl = $("cloudStatusText");
+    const pullBtn = $("btnCloudPull");
+    if (!txtEl) return;
+    if (!cloudConfig.fbUrl) {
+      txtEl.textContent = "ยังไม่เชื่อมคลาวด์";
+      if (pullBtn) pullBtn.classList.add("hidden");
+      return;
+    }
+    if (pullBtn) pullBtn.classList.remove("hidden");
+    txtEl.textContent = customText || "🟢 ซิงค์ออนไลน์แล้ว";
+  }
+
+  function scheduleCloudPush(cleanJobs) {
+    if (!cloudConfig.fbUrl) return;
+    updateCloudStatusUI("🟡 กำลังซิงค์...");
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => {
+      pushToCloud(cleanJobs);
+    }, 1000);
+  }
+
+  async function pushToCloud(cleanJobs) {
+    const url = cloudEndpoint();
+    if (!url) return false;
+    try {
+      const payload = {
+        updatedAt: Date.now(),
+        activeJobId: jobsStore.activeJobId,
+        jobs: cleanJobs || jobsStore.jobs,
+      };
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      updateCloudStatusUI("🟢 ซิงค์ล่าสุดแล้ว");
+      return true;
+    } catch (e) {
+      console.warn("Cloud push failed:", e);
+      updateCloudStatusUI("🔴 ซิงค์ไม่สำเร็จ");
+      return false;
+    }
+  }
+
+  async function pullFromCloud(showAlertOnSuccess = true) {
+    const url = cloudEndpoint();
+    if (!url) return;
+    updateCloudStatusUI("🟡 กำลังดึงข้อมูล...");
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && Array.isArray(data.jobs) && data.jobs.length > 0) {
+        jobsStore.jobs = data.jobs.map((j) => ({
+          id: j.id || uid(),
+          mode: j.mode === "estate" ? "estate" : "pole",
+          meta: j.meta || { jobName: "", reqNo: "" },
+          poles: normalizePoles(j.poles),
+          estate: normalizeEstate(j.estate),
+          extraItems: Array.isArray(j.extraItems) ? j.extraItems : [],
+        }));
+        const found = jobsStore.jobs.find((j) => j.id === data.activeJobId);
+        jobsStore.activeJobId = found ? found.id : jobsStore.jobs[0].id;
+        state = jobsStore.jobs.find((j) => j.id === jobsStore.activeJobId);
+        localStorage.setItem(
+          JOBS_STORAGE_KEY,
+          JSON.stringify({ activeJobId: jobsStore.activeJobId, jobs: jobsStore.jobs })
+        );
+        syncActiveJobInputs();
+        renderJobSelector();
+        renderAll();
+        updateCloudStatusUI("🟢 ซิงค์ล่าสุดแล้ว");
+        if (showAlertOnSuccess) showCloudMsg("ดึงข้อมูลล่าสุดจากคลาวด์สำเร็จ!", false);
+      } else {
+        // Cloud is empty -> push current local jobs up
+        await pushToCloud();
+        updateCloudStatusUI("🟢 ซิงค์ล่าสุดแล้ว");
+      }
+    } catch (e) {
+      console.warn("Cloud pull failed:", e);
+      updateCloudStatusUI("🔴 เชื่อมคลาวด์ไม่ได้");
+      if (showAlertOnSuccess) showCloudMsg("เชื่อมต่อไม่สำเร็จ: " + e.message, true);
+    }
+  }
+
+  function showCloudMsg(msg, isError = false) {
+    const el = $("cloudModalMsg");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden", "error");
+    if (isError) el.classList.add("error");
   }
 
   function loadState() {
@@ -645,6 +782,60 @@
       saveState();
       renderJobSelector();
       renderAll();
+    });
+
+    // Cloud Sync Modal events
+    $("btnCloudSync").addEventListener("click", () => {
+      $("cloudFbUrl").value = cloudConfig.fbUrl || "";
+      $("cloudRoomId").value = cloudConfig.roomId || "pea-main";
+      $("cloudModalMsg").classList.add("hidden");
+      $("cloudModal").classList.remove("hidden");
+    });
+
+    $("btnCloseCloudModal").addEventListener("click", () => {
+      $("cloudModal").classList.add("hidden");
+    });
+
+    $("cloudModal").addEventListener("click", (e) => {
+      if (e.target.id === "cloudModal") $("cloudModal").classList.add("hidden");
+    });
+
+    $("btnCloudPull").addEventListener("click", () => pullFromCloud(false));
+
+    $("btnSaveCloud").addEventListener("click", async () => {
+      const fbUrl = $("cloudFbUrl").value.trim().replace(/\/+$/, "");
+      const roomId = ($("cloudRoomId").value.trim() || "pea-main").replace(/[^a-zA-Z0-9_-]/g, "_");
+      if (!fbUrl || !fbUrl.startsWith("https://")) {
+        showCloudMsg("กรุณาใส่ Firebase Realtime Database URL ที่ขึ้นต้นด้วย https://", true);
+        return;
+      }
+      cloudConfig = { fbUrl, roomId };
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      updateCloudStatusUI("🟡 กำลังทดสอบ...");
+      await pullFromCloud(true);
+    });
+
+    $("btnCopyCloudLink").addEventListener("click", async () => {
+      const fbUrl = ($("cloudFbUrl").value.trim() || cloudConfig.fbUrl || "").replace(/\/+$/, "");
+      const roomId = ($("cloudRoomId").value.trim() || cloudConfig.roomId || "pea-main").replace(/[^a-zA-Z0-9_-]/g, "_");
+      if (!fbUrl) {
+        showCloudMsg("กรุณาใส่ Firebase URL ก่อนคัดลอกลิงก์ครับ", true);
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?fb=${encodeURIComponent(fbUrl)}&room=${encodeURIComponent(roomId)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showCloudMsg("คัดลอกลิงก์แล้ว! ส่งเข้า LINE แล้วเปิดบน iPhone ได้เลยครับ", false);
+      } catch {
+        prompt("คัดลอกลิงก์นี้ไปเปิดบน iPhone:", shareUrl);
+      }
+    });
+
+    $("btnDisconnectCloud").addEventListener("click", () => {
+      cloudConfig = { fbUrl: "", roomId: "pea-main" };
+      localStorage.removeItem(CLOUD_CONFIG_KEY);
+      updateCloudStatusUI();
+      showCloudMsg("ยกเลิกการเชื่อมต่อคลาวด์แล้ว (กลับเป็นเก็บเฉพาะในเครื่อง)", false);
     });
 
     document.addEventListener("click", (e) => {

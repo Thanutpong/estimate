@@ -449,6 +449,7 @@
       if (p.withFoundation === undefined) p.withFoundation = false;
       if (p.withFoundationLV === undefined) p.withFoundationLV = false;
       if (p.newPoleSize === undefined) p.newPoleSize = "";
+      if (!Array.isArray(p.items)) p.items = [];
       return p;
     });
   }
@@ -601,8 +602,13 @@
         if (showAlertOnSuccess) showCloudMsg("ดึงข้อมูลล่าสุดจากคลาวด์สำเร็จ!", false);
       } else {
         // Cloud is empty -> push current local jobs up
-        await pushToCloud();
-        updateCloudStatusUI("🟢 ซิงค์ล่าสุดแล้ว");
+        const ok = await pushToCloud();
+        if (ok) {
+          updateCloudStatusUI("🟢 ซิงค์ล่าสุดแล้ว");
+          if (showAlertOnSuccess) showCloudMsg("เชื่อมต่อสำเร็จ! สร้างฐานข้อมูลบนคลาวด์แล้ว", false);
+        } else if (showAlertOnSuccess) {
+          showCloudMsg("เชื่อมต่อไม่ได้ กรุณาตรวจสอบ URL หรือ Firebase Rules (ต้องเปิด test mode / read-write)", true);
+        }
       }
     } catch (e) {
       console.warn("Cloud pull failed:", e);

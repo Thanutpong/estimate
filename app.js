@@ -359,10 +359,10 @@
   function createDefaultPole() {
     return {
       id: uid(),
-      polePhotoDataUrl: "",
       currentConfig: "",
       currentConductor: "",
       currentWireSize: "",
+      currentDetail: "",
       meterCount: 0,
       newPoleSize: "",
       newPoleHead: "",
@@ -449,6 +449,7 @@
       if (p.withFoundation === undefined) p.withFoundation = false;
       if (p.withFoundationLV === undefined) p.withFoundationLV = false;
       if (p.newPoleSize === undefined) p.newPoleSize = "";
+      if (p.currentDetail === undefined) p.currentDetail = "";
       if (!Array.isArray(p.items)) p.items = [];
       return p;
     });
@@ -1551,18 +1552,10 @@
                       </select>
                     </div>
                     <div class="form-group span-2">
-                      <label>รูปเสาปัจจุบัน</label>
-                      <input type="file" accept="image/*" class="pole-photo-input" data-pidx="${pIdx}" />
+                      <label>รายละเอียดหัวเสาเดิมเพิ่มเติม</label>
+                      <input type="text" class="pole-field" data-pidx="${pIdx}" data-field="currentDetail" placeholder="เช่น มีโคมไฟถนน, มีสายสื่อสาร, เสาเอียง, แยกสาย..." value="${escapeAttr(pole.currentDetail || "")}" />
                     </div>
                   </div>
-                  ${
-                    pole.polePhotoDataUrl
-                      ? `<div class="photo-preview">
-                           <img src="${pole.polePhotoDataUrl}" alt="รูปเสาต้นที่ ${pIdx + 1}" />
-                           <button type="button" class="btn btn-sm btn-ghost btn-del-pole-photo" data-pidx="${pIdx}">ลบรูป</button>
-                         </div>`
-                      : ""
-                  }
                 </div>
 
                 <!-- เปลี่ยนเป็นเสาใหม่ -->
@@ -1736,32 +1729,6 @@
         if (p) {
           p[el.dataset.field] = el.checked;
           saveState();
-        }
-      });
-    });
-
-    container.querySelectorAll(".pole-photo-input").forEach((inp) => {
-      inp.addEventListener("change", (e) => {
-        const file = e.target.files[0];
-        const pIdx = Number(inp.dataset.pidx);
-        if (!file || !state.poles[pIdx]) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.poles[pIdx].polePhotoDataUrl = reader.result;
-          saveState();
-          renderPoles();
-        };
-        reader.readAsDataURL(file);
-      });
-    });
-
-    container.querySelectorAll(".btn-del-pole-photo").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const pIdx = Number(btn.dataset.pidx);
-        if (state.poles[pIdx]) {
-          state.poles[pIdx].polePhotoDataUrl = "";
-          saveState();
-          renderPoles();
         }
       });
     });
@@ -2270,7 +2237,7 @@
     } else {
       infoRows.push(["จำนวนเสาที่บันทึกในข้อ 1 (ต้น)", state.poles.length]);
       infoRows.push(["", ""]);
-      infoRows.push(["รายละเอียดรายต้นเสา", "รูปแบบติดตั้งเดิม", "ชนิดสายเดิม", "ขนาดสายเดิม", "มิเตอร์ (เครื่อง)", "ขนาดเสาใหม่", "หัวเสาใหม่", "เทโคน"]);
+      infoRows.push(["รายละเอียดรายต้นเสา", "รูปแบบติดตั้งเดิม", "ชนิดสายเดิม", "ขนาดสายเดิม", "รายละเอียดหัวเสาเดิม", "มิเตอร์ (เครื่อง)", "ขนาดเสาใหม่", "หัวเสาใหม่", "เทโคน"]);
       state.poles.forEach((p, idx) => {
         const foundations = [];
         if (p.withFoundation) foundations.push("เทโคนแรงสูง (14202)");
@@ -2281,6 +2248,7 @@
           p.currentConfig || "-",
           p.currentConductor || "-",
           p.currentWireSize || "-",
+          p.currentDetail || "-",
           Number(p.meterCount) || 0,
           p.newPoleSize || "-",
           p.newPoleHead || "-",

@@ -2172,13 +2172,31 @@
 
     const wb = XLSX.utils.book_new();
 
-    // Sheet 1: ข้อมูลงานและรายต้นเสา / โครงการบ้านจัดสรร
-    const infoRows = [
-      ["ข้อมูลงานประมาณการก่อสร้างขยายเขตระบบไฟฟ้า", ""],
-      ["ชื่องาน / โครงการ", state.meta.jobName || "-"],
-      ["เลขคำร้อง / WBS", state.meta.reqNo || "-"],
-      ["โหมดประมาณการ", state.mode === "estate" ? "โหมดบ้านจัดสรร / ที่ดินแบ่งขาย" : "โหมดสำรวจรายต้น"],
-    ];
+    // Sheet 1: ข้อมูลงาน (คงรูปแบบจากไฟล์ ใบถอดประมาณการ AI.xlsx + เติมข้อมูลจากเว็บ)
+    const tpl = window.PEA_TEMPLATE_SHEETS || {};
+    let infoRows = [];
+    if (tpl.jobInfo && Array.isArray(tpl.jobInfo.aoa)) {
+      infoRows = tpl.jobInfo.aoa.map((r) => r.slice());
+      // Row 2 Col B = ชื่อ (jobName), Row 4 Col B = เลขคำร้อง (reqNo)
+      if (state.meta.jobName && infoRows[1]) {
+        infoRows[1][1] = state.meta.jobName;
+      }
+      if (state.meta.reqNo && infoRows[3]) {
+        infoRows[3][1] = state.meta.reqNo;
+      }
+      infoRows.push(["", ""]);
+      infoRows.push(["--- ข้อมูลจากการสำรวจในเว็บแอป ---", ""]);
+      infoRows.push(["ชื่องาน / โครงการ", state.meta.jobName || "-"]);
+      infoRows.push(["เลขคำร้อง / WBS", state.meta.reqNo || "-"]);
+      infoRows.push(["โหมดประมาณการ", state.mode === "estate" ? "โหมดบ้านจัดสรร / ที่ดินแบ่งขาย" : "โหมดสำรวจรายต้น"]);
+    } else {
+      infoRows = [
+        ["ข้อมูลงานประมาณการก่อสร้างขยายเขตระบบไฟฟ้า", ""],
+        ["ชื่องาน / โครงการ", state.meta.jobName || "-"],
+        ["เลขคำร้อง / WBS", state.meta.reqNo || "-"],
+        ["โหมดประมาณการ", state.mode === "estate" ? "โหมดบ้านจัดสรร / ที่ดินแบ่งขาย" : "โหมดสำรวจรายต้น"],
+      ];
+    }
     if (state.mode === "estate" && state.estate && state.estate.depts) {
       infoRows.push(["", ""]);
       infoRows.push(["สรุปจำนวนรายการแยกตามแผนก (โหมดบ้านจัดสรร)", "จำนวนรายการ"]);
@@ -2311,6 +2329,22 @@
       { wch: 14 },
     ];
     XLSX.utils.book_append_sheet(wb, wsBom, "สรุปพัสดุรวม_แตกชุด");
+
+    // Sheet 4: มิเตอร์spot (คงต้นฉบับจากไฟล์ ใบถอดประมาณการ AI.xlsx)
+    if (tpl.meterSpot && Array.isArray(tpl.meterSpot.aoa)) {
+      const meterRows = tpl.meterSpot.aoa.map((r) => r.slice());
+      const wsMeter = XLSX.utils.aoa_to_sheet(meterRows);
+      if (Array.isArray(tpl.meterSpot.merges) && tpl.meterSpot.merges.length > 0) {
+        wsMeter["!merges"] = tpl.meterSpot.merges.map((m) => ({
+          s: { r: m.s.r, c: m.s.c },
+          e: { r: m.e.r, c: m.e.c },
+        }));
+      }
+      if (Array.isArray(tpl.meterSpot.cols) && tpl.meterSpot.cols.length > 0) {
+        wsMeter["!cols"] = tpl.meterSpot.cols.map((c) => (c ? { ...c } : {}));
+      }
+      XLSX.utils.book_append_sheet(wb, wsMeter, "มิเตอร์spot");
+    }
 
     const safeName = (state.meta.jobName || "ใบถอดประมาณการ")
       .replace(/[\\/:*?"<>|]/g, "_")

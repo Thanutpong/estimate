@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ประมาณการ PEA" />
-  <link rel="stylesheet" href="styles.css?v=20261222a" />
+  <link rel="stylesheet" href="styles.css?v=20261222b" />
 </head>
 <body>
   <header class="topbar">
@@ -77,6 +77,11 @@
             <label for="reqNo">เลขคำร้อง / WBS</label>
             <input type="text" id="reqNo" placeholder="เช่น ACHM69002456" />
           </div>
+          <div class="form-group job-meta-btn-wrap">
+            <button type="button" id="btnOpenJobDetails" class="btn btn-primary job-details-btn">
+              📝 กรอกรายละเอียดงาน (ข้อมูลงาน)
+            </button>
+          </div>
         </div>
 
         <!-- โหมด 1: รายต้น -->
@@ -106,9 +111,161 @@
     </section>
   </main>
 
-  <script src="data.js?v=20261222a"></script>
-  <script src="template_sheets.js?v=20261222a"></script>
+  <!-- Modal กรอกรายละเอียดงาน (ตามชีทข้อมูลงาน) -->
+  <div id="jobDetailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="jobDetailsModalTitle">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-head">
+        <h3 id="jobDetailsModalTitle">📝 กรอกรายละเอียดงาน (ตามชีท ข้อมูลงาน)</h3>
+        <button type="button" id="btnCloseJobDetails" class="btn btn-ghost btn-sm" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body modal-body-scroll">
+        <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="jd_jobName">ชื่อ (ชื่องาน / ผู้ขอใช้ไฟ)</label>
+            <input type="text" id="jd_jobName" placeholder="เช่น บริษัท แฮปปี้ เอ็นจิเนียริ่ง จำกัด" />
+          </div>
+          <div class="form-group span-2">
+            <label for="jd_address">ที่อยู่</label>
+            <input type="text" id="jd_address" placeholder="เช่น 5/16 ม.1 ต.หนองป่าครั่ง อ.เมืองเชียงใหม่ จ.เชียงใหม่" />
+          </div>
+          <div class="form-group">
+            <label for="jd_reqNo">เลขคำร้อง</label>
+            <input type="text" id="jd_reqNo" placeholder="เช่น ACHM69002456" />
+          </div>
+          <div class="form-group">
+            <label for="jd_reqDate">วันที่ (เลขคำร้อง)</label>
+            <input type="text" id="jd_reqDate" placeholder="เช่น 18 พฤศจิกายน 2569" />
+          </div>
+          <div class="form-group">
+            <label for="jd_receiptNo">เลขที่ใบเสร็จ</label>
+            <input type="text" id="jd_receiptNo" placeholder="เช่น -" />
+          </div>
+          <div class="form-group">
+            <label for="jd_planNo">เลขแผนผัง</label>
+            <input type="text" id="jd_planNo" placeholder="เช่น PB01-0A4/690343" />
+          </div>
+          <div class="form-group span-2">
+            <label for="jd_wbsNo">เลข WBS</label>
+            <input type="text" id="jd_wbsNo" placeholder="เช่น C-69-A-CHMSR.0294.02.2,03.1" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="jd_designer">ผู้ออกแบบ (รหัสพนักงาน)</label>
+            <input type="text" id="jd_designer" placeholder="เช่น 505544" />
+          </div>
+          <div class="form-group">
+            <label for="jd_estimator">ผู้ประมาณการ (รหัสพนักงาน)</label>
+            <input type="text" id="jd_estimator" placeholder="เช่น 505544" />
+          </div>
+          <div class="form-group">
+            <label for="jd_reviewer">ผู้ตรวจสอบ (รหัสพนักงาน)</label>
+            <input type="text" id="jd_reviewer" placeholder="เช่น 494275" />
+          </div>
+          <div class="form-group">
+            <label for="jd_kva">ค่าสมทบ (kVA)</label>
+            <input type="text" id="jd_kva" placeholder="เช่น 250" />
+          </div>
+          <div class="form-group">
+            <label for="jd_hvInspectKm">ค่าตรวจสอบแรงสูงภายใน (กม.)</label>
+            <input type="text" id="jd_hvInspectKm" placeholder="เช่น 0.01" />
+          </div>
+          <div class="form-group">
+            <label for="jd_hvTie">ค่าเชื่อมสายแรงสูง</label>
+            <input type="text" id="jd_hvTie" placeholder="เช่น ไม่ทำ / ทำ" />
+          </div>
+          <div class="form-group">
+            <label for="jd_meterDept">แผนกมิเตอร์</label>
+            <input type="text" id="jd_meterDept" placeholder="เช่น มี / ไม่มี" />
+          </div>
+          <div class="form-group">
+            <label for="jd_usageType">ลักษณะการใช้พลังงานไฟฟ้า</label>
+            <input type="text" id="jd_usageType" placeholder="เช่น สถานีอัดประจุไฟฟ้า / บ้านอยู่อาศัย" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="jd_terrain">สภาพภูมิประเทศ</label>
+            <input type="text" id="jd_terrain" placeholder="เช่น ที่ราบปกติ" />
+          </div>
+          <div class="form-group">
+            <label for="jd_soil">สภาพพื้นดิน</label>
+            <input type="text" id="jd_soil" placeholder="เช่น ดินธรรมดา" />
+          </div>
+          <div class="form-group">
+            <label for="jd_trees">สภาพต้นไม้ตามแนวขยายเขต</label>
+            <input type="text" id="jd_trees" placeholder="เช่น ไม่มี" />
+          </div>
+          <div class="form-group">
+            <label for="jd_carAccess">นำรถยนต์เข้าปฏิบัติงาน</label>
+            <input type="text" id="jd_carAccess" placeholder="เช่น สะดวก" />
+          </div>
+          <div class="form-group">
+            <label for="jd_community">สภาพชุมชน</label>
+            <input type="text" id="jd_community" placeholder="เช่น ไม่หนาแน่น" />
+          </div>
+          <div class="form-group">
+            <label for="jd_hotlineKm">งาน Hotline: ระยะทางรวมไปกลับ (ก.ม.)</label>
+            <input type="text" id="jd_hotlineKm" placeholder="เช่น 14" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="jd_substation">รับพลังงานจากสถานีไฟฟ้า</label>
+            <input type="text" id="jd_substation" placeholder="เช่น XSA" />
+          </div>
+          <div class="form-group">
+            <label for="jd_feeder">ฟีดเดอร์</label>
+            <input type="text" id="jd_feeder" placeholder="เช่น 02" />
+          </div>
+          <div class="form-group">
+            <label for="jd_distanceKm">ระยะห่าง (กม.)</label>
+            <input type="text" id="jd_distanceKm" placeholder="เช่น 3.65" />
+          </div>
+        </div>
+
+        <hr class="divider" />
+        <p class="panel-title" style="margin-bottom:8px;">รายละเอียดส่วนผู้ใช้ไฟดำเนินการ</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="jd_custPoleSize">ขนาดเสา (เมตร)</label>
+            <input type="text" id="jd_custPoleSize" placeholder="เช่น 12.2" />
+          </div>
+          <div class="form-group">
+            <label for="jd_custPoleQty">จำนวนเสา (ต้น)</label>
+            <input type="text" id="jd_custPoleQty" placeholder="เช่น 1" />
+          </div>
+          <div class="form-group">
+            <label for="jd_custWireType">ชนิดสาย</label>
+            <input type="text" id="jd_custWireType" placeholder="เช่น พาดสาย SAC" />
+          </div>
+          <div class="form-group">
+            <label for="jd_custWireDist">ระยะทาง (วงจร-เมตร)</label>
+            <input type="text" id="jd_custWireDist" placeholder="เช่น 10" />
+          </div>
+          <div class="form-group span-2">
+            <label for="jd_engineer">วิศวกรออกแบบและควบคุมงาน</label>
+            <input type="text" id="jd_engineer" placeholder="เช่น ชื่อ-สกุล ใบอนุญาตฯ เลขที่ ... หมดอายุ ..." />
+          </div>
+        </div>
+
+        <div class="modal-actions" style="justify-content: flex-end;">
+          <button type="button" id="btnCancelJobDetails" class="btn btn-ghost">ยกเลิก</button>
+          <button type="button" id="btnSaveJobDetails" class="btn btn-primary">💾 บันทึกข้อมูลงาน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=20261222b"></script>
+  <script src="template_sheets.js?v=20261222b"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261222a"></script>
+  <script src="app.js?v=20261222b"></script>
 </body>
 </html>

@@ -398,11 +398,81 @@
     };
   }
 
+  const JOB_DETAIL_KEYS = [
+    "jobName",
+    "address",
+    "reqNo",
+    "reqDate",
+    "receiptNo",
+    "planNo",
+    "wbsNo",
+    "designer",
+    "estimator",
+    "reviewer",
+    "kva",
+    "hvInspectKm",
+    "hvTie",
+    "meterDept",
+    "usageType",
+    "terrain",
+    "soil",
+    "trees",
+    "carAccess",
+    "community",
+    "substation",
+    "feeder",
+    "distanceKm",
+    "custPoleSize",
+    "custPoleQty",
+    "custWireType",
+    "custWireDist",
+    "engineer",
+    "hotlineKm",
+  ];
+
+  function createDefaultMeta() {
+    return {
+      jobName: "",
+      address: "",
+      reqNo: "",
+      reqDate: "",
+      receiptNo: "-",
+      planNo: "",
+      wbsNo: "",
+      designer: "505544",
+      estimator: "505544",
+      reviewer: "494275",
+      kva: "",
+      hvInspectKm: "",
+      hvTie: "ไม่ทำ",
+      meterDept: "มี",
+      usageType: "",
+      terrain: "ที่ราบปกติ",
+      soil: "ดินธรรมดา",
+      trees: "ไม่มี",
+      carAccess: "สะดวก",
+      community: "ไม่หนาแน่น",
+      substation: "",
+      feeder: "",
+      distanceKm: "",
+      custPoleSize: "",
+      custPoleQty: "",
+      custWireType: "",
+      custWireDist: "",
+      engineer: "",
+      hotlineKm: "",
+    };
+  }
+
+  function normalizeMeta(meta) {
+    return { ...createDefaultMeta(), ...(meta && typeof meta === "object" ? meta : {}) };
+  }
+
   function createEmptyJob() {
     return {
       id: uid(),
       mode: "pole",
-      meta: { jobName: "", reqNo: "" },
+      meta: createDefaultMeta(),
       poles: [createDefaultPole()],
       estate: createDefaultEstate(),
       extraItems: [],
@@ -479,7 +549,7 @@
       const cleanJobs = jobsStore.jobs.map((job) => ({
         id: job.id,
         mode: job.mode === "estate" ? "estate" : "pole",
-        meta: job.meta || { jobName: "", reqNo: "" },
+        meta: normalizeMeta(job.meta),
         poles: (job.poles || []).map((p) => ({
           ...p,
           polePhotoDataUrl:
@@ -588,7 +658,7 @@
         jobsStore.jobs = data.jobs.map((j) => ({
           id: j.id || uid(),
           mode: j.mode === "estate" ? "estate" : "pole",
-          meta: j.meta || { jobName: "", reqNo: "" },
+          meta: normalizeMeta(j.meta),
           poles: normalizePoles(j.poles),
           estate: normalizeEstate(j.estate),
           extraItems: Array.isArray(j.extraItems) ? j.extraItems : [],
@@ -639,7 +709,7 @@
           jobsStore.jobs = parsed.jobs.map((j) => ({
             id: j.id || uid(),
             mode: j.mode === "estate" ? "estate" : "pole",
-            meta: j.meta || { jobName: "", reqNo: "" },
+            meta: normalizeMeta(j.meta),
             poles: normalizePoles(j.poles),
             estate: normalizeEstate(j.estate),
             extraItems: Array.isArray(j.extraItems) ? j.extraItems : [],
@@ -749,6 +819,35 @@
     renderAll();
   }
 
+  function openJobDetailsModal() {
+    const modal = $("jobDetailsModal");
+    if (!modal) return;
+    const meta = normalizeMeta(state.meta);
+    state.meta = meta;
+    JOB_DETAIL_KEYS.forEach((k) => {
+      const el = $(`jd_${k}`);
+      if (el) el.value = meta[k] ?? "";
+    });
+    modal.classList.remove("hidden");
+  }
+
+  function closeJobDetailsModal() {
+    const modal = $("jobDetailsModal");
+    if (modal) modal.classList.add("hidden");
+  }
+
+  function saveJobDetailsFromModal() {
+    state.meta = normalizeMeta(state.meta);
+    JOB_DETAIL_KEYS.forEach((k) => {
+      const el = $(`jd_${k}`);
+      if (el) state.meta[k] = el.value.trim();
+    });
+    saveState();
+    syncActiveJobInputs();
+    renderJobSelector();
+    closeJobDetailsModal();
+  }
+
   function bindGlobalEvents() {
     ["jobName", "reqNo"].forEach((fid) => {
       $(fid).addEventListener("input", () => {
@@ -757,6 +856,21 @@
         renderJobSelector();
       });
     });
+
+    const btnOpenJD = $("btnOpenJobDetails");
+    const btnCloseJD = $("btnCloseJobDetails");
+    const btnCancelJD = $("btnCancelJobDetails");
+    const btnSaveJD = $("btnSaveJobDetails");
+    const jdModal = $("jobDetailsModal");
+    if (btnOpenJD) btnOpenJD.addEventListener("click", openJobDetailsModal);
+    if (btnCloseJD) btnCloseJD.addEventListener("click", closeJobDetailsModal);
+    if (btnCancelJD) btnCancelJD.addEventListener("click", closeJobDetailsModal);
+    if (btnSaveJD) btnSaveJD.addEventListener("click", saveJobDetailsFromModal);
+    if (jdModal) {
+      jdModal.addEventListener("click", (e) => {
+        if (e.target === jdModal) closeJobDetailsModal();
+      });
+    }
 
     $("btnNewJob").addEventListener("click", createNewJobAndSwitch);
     $("btnNewJobBar").addEventListener("click", createNewJobAndSwitch);
@@ -2172,70 +2286,80 @@
 
     const wb = XLSX.utils.book_new();
 
-    // Sheet 1: ข้อมูลงาน (คงรูปแบบจากไฟล์ ใบถอดประมาณการ AI.xlsx + เติมข้อมูลจากเว็บ)
+    // Sheet 1: ข้อมูลงาน (คงรูปแบบจากไฟล์ ใบถอดประมาณการ AI.xlsx และกรอกตามข้อมูลงานจากเว็บเท่านั้น)
     const tpl = window.PEA_TEMPLATE_SHEETS || {};
+    const m = normalizeMeta(state.meta);
     let infoRows = [];
     if (tpl.jobInfo && Array.isArray(tpl.jobInfo.aoa)) {
       infoRows = tpl.jobInfo.aoa.map((r) => r.slice());
-      // Row 2 Col B = ชื่อ (jobName), Row 4 Col B = เลขคำร้อง (reqNo)
-      if (state.meta.jobName && infoRows[1]) {
-        infoRows[1][1] = state.meta.jobName;
-      }
-      if (state.meta.reqNo && infoRows[3]) {
-        infoRows[3][1] = state.meta.reqNo;
-      }
-      infoRows.push(["", ""]);
-      infoRows.push(["--- ข้อมูลจากการสำรวจในเว็บแอป ---", ""]);
-      infoRows.push(["ชื่องาน / โครงการ", state.meta.jobName || "-"]);
-      infoRows.push(["เลขคำร้อง / WBS", state.meta.reqNo || "-"]);
-      infoRows.push(["โหมดประมาณการ", state.mode === "estate" ? "โหมดบ้านจัดสรร / ที่ดินแบ่งขาย" : "โหมดสำรวจรายต้น"]);
+      const setCell = (r, c, val) => {
+        if (!infoRows[r]) return;
+        infoRows[r][c] = val;
+      };
+      const toNumOrStr = (val) => {
+        if (val === "" || val === null || val === undefined) return "";
+        const n = Number(val);
+        return !Number.isNaN(n) && String(val).trim() !== "" ? n : val;
+      };
+      setCell(1, 1, m.jobName);
+      setCell(2, 1, m.address);
+      setCell(3, 1, m.reqNo);
+      setCell(
+        3,
+        3,
+        m.reqDate
+          ? m.reqDate.startsWith("วันที่")
+            ? m.reqDate
+            : `วันที่ ${m.reqDate}`
+          : "วันที่"
+      );
+      setCell(3, 7, m.receiptNo);
+      setCell(4, 1, m.planNo);
+      setCell(5, 1, m.wbsNo);
+      setCell(6, 1, toNumOrStr(m.designer));
+      setCell(7, 1, toNumOrStr(m.estimator));
+      setCell(8, 1, toNumOrStr(m.reviewer));
+      setCell(9, 1, toNumOrStr(m.kva));
+      setCell(10, 1, toNumOrStr(m.hvInspectKm));
+      setCell(11, 1, m.hvTie);
+      setCell(12, 1, m.meterDept);
+      setCell(13, 1, m.usageType);
+      setCell(14, 1, m.terrain);
+      setCell(14, 3, m.soil);
+      setCell(15, 1, m.trees);
+      setCell(16, 1, m.carAccess);
+      setCell(16, 3, m.community);
+      setCell(17, 1, m.substation);
+      setCell(17, 3, m.feeder);
+      setCell(17, 5, toNumOrStr(m.distanceKm));
+      setCell(18, 2, toNumOrStr(m.custPoleSize));
+      setCell(18, 4, toNumOrStr(m.custPoleQty));
+      setCell(18, 6, m.custWireType);
+      setCell(18, 8, toNumOrStr(m.custWireDist));
+      setCell(19, 1, m.engineer);
+      setCell(22, 1, toNumOrStr(m.hotlineKm));
     } else {
       infoRows = [
-        ["ข้อมูลงานประมาณการก่อสร้างขยายเขตระบบไฟฟ้า", ""],
-        ["ชื่องาน / โครงการ", state.meta.jobName || "-"],
-        ["เลขคำร้อง / WBS", state.meta.reqNo || "-"],
-        ["โหมดประมาณการ", state.mode === "estate" ? "โหมดบ้านจัดสรร / ที่ดินแบ่งขาย" : "โหมดสำรวจรายต้น"],
+        ["ข้อมูลงาน"],
+        ["ชื่อ ", m.jobName],
+        ["ที่อยู่", m.address],
+        ["เลขคำร้อง", m.reqNo, "", m.reqDate ? `วันที่ ${m.reqDate}` : "วันที่", "", "", "เลขที่ใบเสร็จ ", m.receiptNo],
+        ["เลขแผนผัง", m.planNo],
+        ["เลข WBS", m.wbsNo],
       ];
-    }
-    if (state.mode === "estate" && state.estate && state.estate.depts) {
-      infoRows.push(["", ""]);
-      infoRows.push(["สรุปจำนวนรายการแยกตามแผนก (โหมดบ้านจัดสรร)", "จำนวนรายการ"]);
-      ESTATE_DEPTS.forEach((dept) => {
-        const count = (state.estate.depts[dept.key] || []).filter((x) => x.code).length;
-        infoRows.push([dept.title, count]);
-      });
-    } else {
-      infoRows.push(["จำนวนเสาที่บันทึกในข้อ 1 (ต้น)", state.poles.length]);
-      infoRows.push(["", ""]);
-      infoRows.push(["รายละเอียดรายต้นเสา", "รูปแบบติดตั้งเดิม", "ชนิดสายเดิม", "ขนาดสายเดิม", "รายละเอียดหัวเสาเดิม", "มิเตอร์ (เครื่อง)", "ขนาดเสาใหม่", "หัวเสาใหม่", "เทโคน"]);
-      state.poles.forEach((p, idx) => {
-        const foundations = [];
-        if (p.withFoundation) foundations.push("เทโคนแรงสูง (14202)");
-        if (p.withFoundationLV) foundations.push("เทโคนแรงต่ำ (14201)");
-        const foundationText = foundations.length > 0 ? foundations.join(", ") : "ไม่เทโคน";
-        infoRows.push([
-          `ต้นที่ ${idx + 1}`,
-          p.currentConfig || "-",
-          p.currentConductor || "-",
-          p.currentWireSize || "-",
-          p.currentDetail || "-",
-          Number(p.meterCount) || 0,
-          p.newPoleSize || "-",
-          p.newPoleHead || "-",
-          foundationText,
-        ]);
-      });
     }
     const wsInfo = XLSX.utils.aoa_to_sheet(infoRows);
     wsInfo["!cols"] = [
+      { wch: 48 },
       { wch: 30 },
+      { wch: 16 },
       { wch: 24 },
-      { wch: 28 },
-      { wch: 16 },
-      { wch: 16 },
-      { wch: 16 },
-      { wch: 16 },
-      { wch: 34 },
+      { wch: 12 },
+      { wch: 10 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 10 },
+      { wch: 14 },
     ];
     XLSX.utils.book_append_sheet(wb, wsInfo, "ข้อมูลงาน");
 

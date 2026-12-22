@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ประมาณการ PEA" />
-  <link rel="stylesheet" href="styles.css?v=20261222c" />
+  <link rel="stylesheet" href="styles.css?v=20261222e" />
 </head>
 <body>
   <header class="topbar">
@@ -176,6 +176,47 @@
             <label for="jd_meterDept">แผนกมิเตอร์</label>
             <input type="text" id="jd_meterDept" placeholder="เช่น มี / ไม่มี" />
           </div>
+          <div class="form-group span-2">
+            <label>ติดตั้งมิเตอร์ขนาด 5 แอมป์ 3 เฟส ประกอบซีที.</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <select id="jd_meterLevel" style="flex:1 1 130px;">
+                <option value="">-- แรงสูง/แรงต่ำ --</option>
+                <option value="แรงสูง">แรงสูง</option>
+                <option value="แรงต่ำ">แรงต่ำ</option>
+              </select>
+              <div style="display:flex;align-items:center;gap:6px;flex:1 1 170px;">
+                <span style="white-space:nowrap;font-size:13px;">ขนาด</span>
+                <select id="jd_meterCtSize" style="flex:1;">
+                  <option value="">-- เลือกขนาด --</option>
+                  <optgroup label="แรงต่ำ">
+                    <option value="150/5">150/5</option>
+                    <option value="250/5">250/5</option>
+                    <option value="400/5">400/5</option>
+                  </optgroup>
+                  <optgroup label="แรงสูง">
+                    <option value="10/5">10/5</option>
+                    <option value="20/5">20/5</option>
+                    <option value="30/5">30/5</option>
+                    <option value="50/5">50/5</option>
+                    <option value="75/5">75/5</option>
+                    <option value="100/5">100/5</option>
+                    <option value="150/5">150/5</option>
+                    <option value="200/5">200/5</option>
+                  </optgroup>
+                </select>
+                <span style="white-space:nowrap;font-size:13px;">แอมป์</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex:1 1 190px;">
+                <span style="white-space:nowrap;font-size:13px;">แรงดัน</span>
+                <select id="jd_meterVoltage" style="flex:1;">
+                  <option value="">-- เลือกแรงดัน --</option>
+                  <option value="22000/110">22000/110</option>
+                  <option value="380/220">380/220</option>
+                </select>
+                <span style="white-space:nowrap;font-size:13px;">โวลท์</span>
+              </div>
+            </div>
+          </div>
           <div class="form-group">
             <label for="jd_usageType">ลักษณะการใช้พลังงานไฟฟ้า</label>
             <input type="text" id="jd_usageType" placeholder="เช่น สถานีอัดประจุไฟฟ้า / บ้านอยู่อาศัย" />
@@ -247,7 +288,26 @@
           </div>
           <div class="form-group span-2">
             <label for="jd_custTransformer">หม้อแปลงที่ติดตั้ง</label>
-            <input type="text" id="jd_custTransformer" placeholder="เช่น หม้อแปลง 250 kVA 3 เฟส จำนวน 1 เครื่อง" />
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input type="text" id="jd_custTransformer" placeholder="เช่น 250 kVA 3 เฟส จำนวน 1 เครื่อง" style="flex:2 1 200px;" />
+              <div style="display:flex;align-items:center;gap:6px;flex:1 1 150px;">
+                <span style="white-space:nowrap;font-size:13px;">ชนิด</span>
+                <select id="jd_custTrType" style="flex:1;">
+                  <option value="">-- เลือกชนิด --</option>
+                  <option value="แขวน">แขวน</option>
+                  <option value="นั่งร้าน">นั่งร้าน</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex:1 1 220px;">
+                <span style="white-space:nowrap;font-size:13px;">แรงดัน</span>
+                <select id="jd_custTrVoltage" style="flex:1;">
+                  <option value="">-- เลือกแรงดัน --</option>
+                  <option value="22-0.416/0.240">22-0.416/0.240</option>
+                  <option value="22-0.400/0.230">22-0.400/0.230</option>
+                </select>
+                <span style="white-space:nowrap;font-size:13px;">เควี</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -276,9 +336,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261222c"></script>
-  <script src="template_sheets.js?v=20261222c"></script>
+  <script src="data.js?v=20261222e"></script>
+  <script src="template_sheets.js?v=20261222e"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261222c"></script>
+  <script src="app.js?v=20261222e"></script>
 </body>
 </html>

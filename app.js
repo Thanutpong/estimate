@@ -413,6 +413,9 @@
     "hvInspectKm",
     "hvTie",
     "meterDept",
+    "meterLevel",
+    "meterCtSize",
+    "meterVoltage",
     "usageType",
     "terrain",
     "soil",
@@ -427,6 +430,8 @@
     "custWireType",
     "custWireDist",
     "custTransformer",
+    "custTrType",
+    "custTrVoltage",
     "engineerName",
     "engineerLicense",
     "engineerExpiry",
@@ -449,6 +454,9 @@
       hvInspectKm: "",
       hvTie: "ไม่ทำ",
       meterDept: "มี",
+      meterLevel: "",
+      meterCtSize: "",
+      meterVoltage: "",
       usageType: "",
       terrain: "ที่ราบปกติ",
       soil: "ดินธรรมดา",
@@ -463,6 +471,8 @@
       custWireType: "",
       custWireDist: "",
       custTransformer: "",
+      custTrType: "",
+      custTrVoltage: "",
       engineerName: "",
       engineerLicense: "",
       engineerExpiry: "",
@@ -489,6 +499,23 @@
       }
     }
     return merged;
+  }
+
+  function formatMeterDetailLine(meta) {
+    if (!meta.meterLevel && !meta.meterCtSize && !meta.meterVoltage) return "";
+    const parts = ["ติดตั้งมิเตอร์ขนาด 5 แอมป์ 3 เฟส ประกอบซีที."];
+    if (meta.meterLevel) parts.push(meta.meterLevel);
+    if (meta.meterCtSize) parts.push(`ขนาด ${meta.meterCtSize} แอมป์`);
+    if (meta.meterVoltage) parts.push(`แรงดัน ${meta.meterVoltage} โวลท์`);
+    return parts.join(" ");
+  }
+
+  function formatCustTransformerLine(meta) {
+    const parts = [];
+    if (meta.custTransformer) parts.push(meta.custTransformer.trim());
+    if (meta.custTrType) parts.push(`ชนิด${meta.custTrType.trim()}`);
+    if (meta.custTrVoltage) parts.push(`แรงดัน ${meta.custTrVoltage.trim()} เควี`);
+    return parts.join(" ");
   }
 
   function formatEngineerLine(meta) {
@@ -2358,6 +2385,7 @@
       setCell(10, 1, toNumOrStr(m.hvInspectKm));
       setCell(11, 1, m.hvTie);
       setCell(12, 1, m.meterDept);
+      setCell(12, 2, formatMeterDetailLine(m));
       setCell(13, 1, m.usageType);
       setCell(14, 1, m.terrain);
       setCell(14, 3, m.soil);
@@ -2372,8 +2400,9 @@
       setCell(18, 6, m.custWireType);
       setCell(18, 8, toNumOrStr(m.custWireDist));
       if (infoRows[18]) {
-        infoRows[18][10] = m.custTransformer ? "หม้อแปลงที่ติดตั้ง" : "";
-        infoRows[18][11] = m.custTransformer || "";
+        const trText = formatCustTransformerLine(m);
+        infoRows[18][10] = trText ? "หม้อแปลงที่ติดตั้ง" : "";
+        infoRows[18][11] = trText;
       }
       setCell(19, 1, formatEngineerLine(m));
       setCell(22, 1, toNumOrStr(m.hotlineKm));

@@ -426,7 +426,10 @@
     "custPoleQty",
     "custWireType",
     "custWireDist",
-    "engineer",
+    "custTransformer",
+    "engineerName",
+    "engineerLicense",
+    "engineerExpiry",
     "hotlineKm",
   ];
 
@@ -459,13 +462,41 @@
       custPoleQty: "",
       custWireType: "",
       custWireDist: "",
-      engineer: "",
+      custTransformer: "",
+      engineerName: "",
+      engineerLicense: "",
+      engineerExpiry: "",
       hotlineKm: "",
     };
   }
 
   function normalizeMeta(meta) {
-    return { ...createDefaultMeta(), ...(meta && typeof meta === "object" ? meta : {}) };
+    const merged = { ...createDefaultMeta(), ...(meta && typeof meta === "object" ? meta : {}) };
+    if (
+      !merged.engineerName &&
+      !merged.engineerLicense &&
+      !merged.engineerExpiry &&
+      typeof merged.engineer === "string" &&
+      merged.engineer.trim()
+    ) {
+      const m = merged.engineer.trim().match(/^(.*?)\s*ใบอนุญาตฯ\s*เลขที่\s*(.*?)\s*หมดอายุ\s*(.*)$/);
+      if (m) {
+        merged.engineerName = m[1].trim();
+        merged.engineerLicense = m[2].trim();
+        merged.engineerExpiry = m[3].trim();
+      } else {
+        merged.engineerName = merged.engineer.trim();
+      }
+    }
+    return merged;
+  }
+
+  function formatEngineerLine(meta) {
+    const parts = [];
+    if (meta.engineerName) parts.push(meta.engineerName.trim());
+    if (meta.engineerLicense) parts.push(`ใบอนุญาตฯ เลขที่ ${meta.engineerLicense.trim()}`);
+    if (meta.engineerExpiry) parts.push(`หมดอายุ ${meta.engineerExpiry.trim()}`);
+    return parts.join(" ");
   }
 
   function createEmptyJob() {
@@ -738,8 +769,10 @@
   }
 
   function syncActiveJobInputs() {
-    $("jobName").value = state.meta.jobName || "";
-    $("reqNo").value = state.meta.reqNo || "";
+    const jobNameEl = $("jobName");
+    if (jobNameEl) jobNameEl.value = state.meta.jobName || "";
+    const reqNoEl = $("reqNo");
+    if (reqNoEl) reqNoEl.value = state.meta.reqNo || "";
     renderModeUI();
   }
 
@@ -850,8 +883,10 @@
 
   function bindGlobalEvents() {
     ["jobName", "reqNo"].forEach((fid) => {
-      $(fid).addEventListener("input", () => {
-        state.meta[fid] = $(fid).value;
+      const el = $(fid);
+      if (!el) return;
+      el.addEventListener("input", () => {
+        state.meta[fid] = el.value;
         saveState();
         renderJobSelector();
       });
@@ -2336,7 +2371,11 @@
       setCell(18, 4, toNumOrStr(m.custPoleQty));
       setCell(18, 6, m.custWireType);
       setCell(18, 8, toNumOrStr(m.custWireDist));
-      setCell(19, 1, m.engineer);
+      if (infoRows[18]) {
+        infoRows[18][10] = m.custTransformer ? "หม้อแปลงที่ติดตั้ง" : "";
+        infoRows[18][11] = m.custTransformer || "";
+      }
+      setCell(19, 1, formatEngineerLine(m));
       setCell(22, 1, toNumOrStr(m.hotlineKm));
     } else {
       infoRows = [
@@ -2360,6 +2399,8 @@
       { wch: 12 },
       { wch: 10 },
       { wch: 14 },
+      { wch: 18 },
+      { wch: 24 },
     ];
     XLSX.utils.book_append_sheet(wb, wsInfo, "ข้อมูลงาน");
 

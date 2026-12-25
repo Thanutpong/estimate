@@ -416,6 +416,7 @@
     "meterLevel",
     "meterCtSize",
     "meterVoltage",
+    "meterMountType",
     "usageType",
     "terrain",
     "soil",
@@ -457,6 +458,7 @@
       meterLevel: "",
       meterCtSize: "",
       meterVoltage: "",
+      meterMountType: "-",
       usageType: "",
       terrain: "ที่ราบปกติ",
       soil: "ดินธรรมดา",
@@ -502,11 +504,15 @@
   }
 
   function formatMeterDetailLine(meta) {
-    if (!meta.meterLevel && !meta.meterCtSize && !meta.meterVoltage) return "";
+    const hasMount = meta.meterMountType && meta.meterMountType !== "-";
+    if (!meta.meterLevel && !meta.meterCtSize && !meta.meterVoltage && !hasMount) {
+      return meta.meterMountType === "-" ? "-" : "";
+    }
     const parts = ["ติดตั้งมิเตอร์ขนาด 5 แอมป์ 3 เฟส ประกอบซีที."];
     if (meta.meterLevel) parts.push(meta.meterLevel);
     if (meta.meterCtSize) parts.push(`ขนาด ${meta.meterCtSize} แอมป์`);
     if (meta.meterVoltage) parts.push(`แรงดัน ${meta.meterVoltage} โวลท์`);
+    if (hasMount) parts.push(meta.meterMountType);
     return parts.join(" ");
   }
 

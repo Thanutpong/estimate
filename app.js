@@ -2530,22 +2530,6 @@
     ];
     XLSX.utils.book_append_sheet(wb, wsBom, "สรุปพัสดุรวม_แตกชุด");
 
-    // Sheet 4: มิเตอร์spot (คงต้นฉบับจากไฟล์ ใบถอดประมาณการ AI.xlsx)
-    if (tpl.meterSpot && Array.isArray(tpl.meterSpot.aoa)) {
-      const meterRows = tpl.meterSpot.aoa.map((r) => r.slice());
-      const wsMeter = XLSX.utils.aoa_to_sheet(meterRows);
-      if (Array.isArray(tpl.meterSpot.merges) && tpl.meterSpot.merges.length > 0) {
-        wsMeter["!merges"] = tpl.meterSpot.merges.map((m) => ({
-          s: { r: m.s.r, c: m.s.c },
-          e: { r: m.e.r, c: m.e.c },
-        }));
-      }
-      if (Array.isArray(tpl.meterSpot.cols) && tpl.meterSpot.cols.length > 0) {
-        wsMeter["!cols"] = tpl.meterSpot.cols.map((c) => (c ? { ...c } : {}));
-      }
-      XLSX.utils.book_append_sheet(wb, wsMeter, "มิเตอร์spot");
-    }
-
     const safeName = (state.meta.jobName || "ใบถอดประมาณการ")
       .replace(/[\\/:*?"<>|]/g, "_")
       .slice(0, 40);

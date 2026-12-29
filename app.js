@@ -16,8 +16,18 @@
     { id: "SL_02.2", label: "ไฟสาธารณะ 02.2", group: "ไฟสาธารณะ" },
   ];
 
+  const CURRENT_POLE_SIZES = [
+    ["", "-- เลือกขนาดเสาเดิม --"],
+    ["1000010001", "8 ม."],
+    ["1000010002", "9 ม."],
+    ["1000010004", "12 ม."],
+    ["1000010012", "12.20 ม."],
+    ["1000010006", "14 ม."],
+    ["1000010013", "14.30 ม."],
+  ];
+
   const CURRENT_CONFIGS = [
-    ["", "-- เลือกรูปแบบเดิม --"],
+    ["", "-- ไม่มี / ไม่เลือก --"],
     ["SP", "SP (CrossArm-Single)"],
     ["DP", "DP (CrossArm-Double)"],
     ["SP.AL", "SP.AL (AlleyArm-Single)"],
@@ -31,25 +41,41 @@
     ["BA", "BA (BuckArm)"],
     ["BA.AL", "BA.AL (BuckArm-Alley)"],
     ["H-Frame", "H-Frame"],
-    ["ไม่มีหัวเสา/เสาแรงต่ำ", "ไม่มีหัวเสา / เสาแรงต่ำเดิม"],
+  ];
+
+  const CURRENT_LV_CONFIGS = [
+    ["", "-- ไม่มี / ไม่เลือก --"],
+    ["CV", "CV"],
+    ["R2SP", "R2SP"],
+    ["R3SP", "R3SP"],
+    ["R4SP", "R4SP"],
+    ["R2 DE", "R2 DE (เข้ามุม/ปลายสาย)"],
+    ["R2 DDE", "R2 DDE (ดึงสาย 2 ด้าน)"],
+    ["R4 DE", "R4 DE (เข้ามุม/ปลายสาย)"],
+    ["R4 DDE", "R4 DDE (ดึงสาย 2 ด้าน)"],
+  ];
+
+  const METER_SIZE_OPTIONS = [
+    ["", "-- ขนาด --"],
+    ["5(15)", "5(15)"],
+    ["15(45)", "15(45)"],
+    ["30(100)", "30(100)"],
+    ["5(100)", "5(100)"],
   ];
 
   const CONDUCTOR_TYPES = [
     ["", "-- เลือกชนิดสาย --"],
-    ["ACSR (สายอลูมิเนียมแกนเหล็ก)", "ACSR (สายอลูมิเนียมแกนเหล็ก)"],
-    ["SAC (Space Aerial Cable 22 kV)", "SAC (Space Aerial Cable 22 kV)"],
-    ["PIC (Partially Insulated Cable)", "PIC (หุ้มฉนวนบางส่วน)"],
-    ["ABCN (สายอะลูมิเนียมหุ้มฉนวน)", "ABCN (สายอะลูมิเนียมหุ้มฉนวน)"],
-    ["THW / CV / สายเปลือย", "THW / CV / สายเปลือยอื่นๆ"],
+    ["ACSR", "ACSR"],
+    ["SAC", "SAC"],
+    ["AL หุ้มฉนวนแรงต่ำ 1 เฟส 2 สาย", "AL หุ้มฉนวนแรงต่ำ 1 เฟส 2 สาย"],
+    ["AL หุ้มฉนวนแรงต่ำ 3 เฟส 4 สาย", "AL หุ้มฉนวนแรงต่ำ 3 เฟส 4 สาย"],
   ];
 
   const WIRE_SIZES = [
     ["", "-- เลือกขนาดสาย --"],
-    ["35 sq.mm.", "35 sq.mm."],
     ["50 sq.mm.", "50 sq.mm."],
-    ["70 sq.mm.", "70 sq.mm."],
     ["95 sq.mm.", "95 sq.mm."],
-    ["120 sq.mm.", "120 sq.mm."],
+    ["95/50 sq.mm.", "95/50 sq.mm."],
     ["185 sq.mm.", "185 sq.mm."],
   ];
 
@@ -1211,6 +1237,7 @@
     if (pole.newPoleSize) {
       upsertIntoList(pole.items, buildItemObject(catId, pole.newPoleSize, 1, 0, 0, "เสาใหม่"));
     }
+    let lastAddedCat = catId;
     if (pole.withFoundation) {
       upsertIntoList(pole.items, buildItemObject(catId, "14202", 1, 0, 0, "เทโคนแรงสูง"));
     }
@@ -1279,6 +1306,7 @@
       }
     } else if (head === "LED_9" || head === "LED_12") {
       const targetCat = "SL_02.2";
+      lastAddedCat = targetCat;
       const boltCode = head === "LED_9" ? "1010110203" : "1010110204";
       const label = head === "LED_9" ? "ชุดโคมไฟ LED 20 W บนเสา 9" : "ชุดโคมไฟ LED 20 W บนเสา 12.20";
       upsertIntoList(pole.items, buildItemObject(targetCat, "1070010400", 1, 0, 0, label));
@@ -1289,6 +1317,7 @@
       const idx = Number(head.replace("CUSTOM_TR_", ""));
       const cs = customTrSets[idx];
       const targetCat = catId.startsWith("TR_") ? catId : "TR_02.1";
+      lastAddedCat = targetCat;
       if (cs && Array.isArray(cs.items)) {
         cs.items.forEach((sub) => {
           const q = Number(sub.qtyRaw);
@@ -1303,6 +1332,7 @@
       upsertIntoList(pole.items, buildItemObject(catId, head, 1, 0, 0, "ชุดหัวเสาใหม่"));
     }
 
+    pole.activeCatId = lastAddedCat;
     saveState();
     renderAll();
   }
@@ -1353,13 +1383,25 @@
     renderAll();
   }
 
-  function addBlankPoleItem(poleIdx) {
+  function addBlankPoleItem(poleIdx, catIdOverride) {
     const pole = state.poles[poleIdx];
     if (!pole) return;
+    const chosenCat = catIdOverride || pole.activeCatId || "";
+    const isValidCat = CATEGORIES.some((c) => c.id === chosenCat);
+    if (!isValidCat) {
+      const bar = document.querySelector(`.pole-cat-bar[data-pidx="${poleIdx}"]`);
+      if (bar) {
+        bar.classList.remove("needs-pick");
+        void bar.offsetWidth;
+        bar.classList.add("needs-pick");
+        bar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return;
+    }
     const newId = uid();
     pole.items.push({
       id: newId,
-      catId: pole.catId || "HV_03.1",
+      catId: chosenCat,
       code: "",
       name: "",
       unit: "ชิ้น",
@@ -1810,8 +1852,6 @@
               <div class="pole-card-title">
                 <span class="pole-chevron" aria-hidden="true">▾</span>
                 <span>เสาต้นที่ ${pIdx + 1}</span>
-                <span class="pill pill-purple">${pole.items.length} อุปกรณ์</span>
-                ${summaryText ? `<span class="pole-summary-meta">${escapeHtml(summaryText)}</span>` : ""}
               </div>
               <div class="boq-head-actions">
                 <button type="button" class="btn btn-ghost btn-sm btn-toggle-pole" data-pidx="${pIdx}">
@@ -1827,18 +1867,64 @@
             <div class="pole-card-body">
               <div class="grid-2">
                 <!-- สภาพเสาปัจจุบัน -->
-                <div class="sub-panel">
-                  <h4 class="panel-title">สภาพเสาปัจจุบัน (ต้นที่ ${pIdx + 1})</h4>
+                <div class="sub-panel ${pole.isNewPoleOnly ? "is-new-pole-only" : ""}">
+                  <div class="panel-title-row">
+                    <h4 class="panel-title">สภาพเสาปัจจุบัน (ต้นที่ ${pIdx + 1})</h4>
+                    <label class="new-pole-only-toggle">
+                      <input type="checkbox" class="pole-check-rerender" data-pidx="${pIdx}" data-field="isNewPoleOnly" ${pole.isNewPoleOnly ? "checked" : ""} />
+                      <span>เสาใหม่ / ไม่มีของเดิม</span>
+                    </label>
+                  </div>
+                  ${
+                    pole.isNewPoleOnly
+                      ? `<div class="new-pole-only-note">จุดปักเสาใหม่ — ไม่มีอุปกรณ์เดิมบนต้นนี้</div>`
+                      : `
                   <div class="form-grid">
-                    <div class="form-group">
-                      <label>รูปแบบติดตั้งตอนนี้</label>
-                      <select class="pole-field" data-pidx="${pIdx}" data-field="currentConfig">
-                        ${renderOptions(CURRENT_CONFIGS, pole.currentConfig)}
+                    <div class="form-group span-2">
+                      <label>ขนาดเสาเดิม</label>
+                      <select class="pole-field" data-pidx="${pIdx}" data-field="currentPoleSize">
+                        ${renderOptions(CURRENT_POLE_SIZES, pole.currentPoleSize || "")}
                       </select>
                     </div>
                     <div class="form-group">
-                      <label>จำนวนมิเตอร์ที่ติดตั้งอยู่ (เครื่อง)</label>
-                      <input type="number" min="0" class="pole-field" data-pidx="${pIdx}" data-field="meterCount" value="${pole.meterCount ?? 0}" />
+                      <div class="cp-label-bar">
+                        <label>หัวเสาแรงสูง</label>
+                        ${
+                          pole.showConfigHV2 || pole.currentConfig2
+                            ? `<button type="button" class="cp-mini-btn btn-toggle-cfg2" data-pidx="${pIdx}" data-target="HV" data-action="hide" title="ซ่อนชุดที่ 2">× ซ่อนชุด 2</button>`
+                            : `<button type="button" class="cp-mini-btn btn-toggle-cfg2" data-pidx="${pIdx}" data-target="HV" data-action="show">+ ชุด 2</button>`
+                        }
+                      </div>
+                      <select class="pole-field" data-pidx="${pIdx}" data-field="currentConfig">
+                        ${renderOptions(CURRENT_CONFIGS, pole.currentConfig)}
+                      </select>
+                      ${
+                        pole.showConfigHV2 || pole.currentConfig2
+                          ? `<select class="pole-field cp-cfg2-select" data-pidx="${pIdx}" data-field="currentConfig2" aria-label="หัวเสาแรงสูง ชุดที่ 2">
+                               ${renderOptions(CURRENT_CONFIGS, pole.currentConfig2 || "")}
+                             </select>`
+                          : ""
+                      }
+                    </div>
+                    <div class="form-group">
+                      <div class="cp-label-bar">
+                        <label>หัวเสาแรงต่ำ</label>
+                        ${
+                          pole.showConfigLV2 || pole.currentConfigLV2
+                            ? `<button type="button" class="cp-mini-btn btn-toggle-cfg2" data-pidx="${pIdx}" data-target="LV" data-action="hide" title="ซ่อนชุดที่ 2">× ซ่อนชุด 2</button>`
+                            : `<button type="button" class="cp-mini-btn btn-toggle-cfg2" data-pidx="${pIdx}" data-target="LV" data-action="show">+ ชุด 2</button>`
+                        }
+                      </div>
+                      <select class="pole-field" data-pidx="${pIdx}" data-field="currentConfigLV">
+                        ${renderOptions(CURRENT_LV_CONFIGS, pole.currentConfigLV || "")}
+                      </select>
+                      ${
+                        pole.showConfigLV2 || pole.currentConfigLV2
+                          ? `<select class="pole-field cp-cfg2-select" data-pidx="${pIdx}" data-field="currentConfigLV2" aria-label="หัวเสาแรงต่ำ ชุดที่ 2">
+                               ${renderOptions(CURRENT_LV_CONFIGS, pole.currentConfigLV2 || "")}
+                             </select>`
+                          : ""
+                      }
                     </div>
                     <div class="form-group">
                       <label>ชนิดสายที่พาดอยู่</label>
@@ -1852,11 +1938,57 @@
                         ${renderOptions(WIRE_SIZES, pole.currentWireSize)}
                       </select>
                     </div>
-                    <div class="form-group span-2">
-                      <label>รายละเอียดหัวเสาเดิมเพิ่มเติม</label>
-                      <input type="text" class="pole-field" data-pidx="${pIdx}" data-field="currentDetail" placeholder="เช่น มีโคมไฟถนน, มีสายสื่อสาร, เสาเอียง, แยกสาย..." value="${escapeAttr(pole.currentDetail || "")}" />
+                    <div class="form-group">
+                      <label>ตัวยึดสายแรงต่ำ</label>
+                      <div class="streetlight-toggle">
+                        <label class="sl-radio ${pole.lvWireClamp === "CNDE" ? "is-active" : ""}">
+                          <input type="checkbox" class="pole-clamp-check" data-pidx="${pIdx}" value="CNDE" ${pole.lvWireClamp === "CNDE" ? "checked" : ""} />
+                          <span>CNDE</span>
+                        </label>
+                        <label class="sl-radio ${pole.lvWireClamp === "PFDE" ? "is-active" : ""}">
+                          <input type="checkbox" class="pole-clamp-check" data-pidx="${pIdx}" value="PFDE" ${pole.lvWireClamp === "PFDE" ? "checked" : ""} />
+                          <span>PFDE</span>
+                        </label>
+                      </div>
                     </div>
-                  </div>
+                    <div class="form-group">
+                      <label>โคมไฟถนน</label>
+                      <div class="streetlight-toggle">
+                        <label class="sl-radio ${!pole.hasStreetLight ? "is-active" : ""}">
+                          <input type="radio" class="pole-sl-radio" name="sl_${pIdx}" data-pidx="${pIdx}" value="" ${!pole.hasStreetLight ? "checked" : ""} />
+                          <span>ไม่มี</span>
+                        </label>
+                        <label class="sl-radio ${pole.hasStreetLight && pole.streetLightType === "Fluorescent" ? "is-active" : ""}">
+                          <input type="radio" class="pole-sl-radio" name="sl_${pIdx}" data-pidx="${pIdx}" value="Fluorescent" ${pole.hasStreetLight && pole.streetLightType === "Fluorescent" ? "checked" : ""} />
+                          <span>Fluorescent</span>
+                        </label>
+                        <label class="sl-radio ${pole.hasStreetLight && (pole.streetLightType === "LED" || !pole.streetLightType) ? "is-active" : ""}">
+                          <input type="radio" class="pole-sl-radio" name="sl_${pIdx}" data-pidx="${pIdx}" value="LED" ${pole.hasStreetLight && (pole.streetLightType === "LED" || !pole.streetLightType) ? "checked" : ""} />
+                          <span>LED</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="form-group span-2">
+                      <label>มิเตอร์ที่ติดตั้งอยู่ (เครื่อง)</label>
+                      <div class="meter-split-row">
+                        <div class="meter-split-item">
+                          <span>1 เฟส</span>
+                          <input type="number" min="0" class="pole-field meter-mini-num" data-pidx="${pIdx}" data-field="meter1P" value="${pole.meter1P ?? (pole.meterCount || 0)}" />
+                        </div>
+                        <div class="meter-split-item">
+                          <span>3 เฟส</span>
+                          <input type="number" min="0" class="pole-field meter-mini-num" data-pidx="${pIdx}" data-field="meter3P" value="${pole.meter3P ?? 0}" />
+                        </div>
+                        <div class="meter-split-item">
+                          <span>ขนาด</span>
+                          <select class="pole-field meter-size-select" data-pidx="${pIdx}" data-field="meterSize">
+                            ${renderOptions(METER_SIZE_OPTIONS, pole.meterSize || "")}
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>`
+                  }
                 </div>
 
                 <!-- เปลี่ยนเป็นเสาใหม่ -->
@@ -1904,105 +2036,193 @@
                 </div>
               </div>
 
-              <!-- ตารางอุปกรณ์บนเสาต้นนี้ (ติดตั้งใหม่ / รื้อถอน / นำกลับมาใช้) -->
-              <div class="pole-items-box">
-                <div class="pole-items-head">
-                  <strong>รายการอุปกรณ์บนเสาต้นที่ ${pIdx + 1} (ติดตั้งใหม่ / รื้อถอน / นำกลับมาใช้ใหม่)</strong>
-                </div>
-                <div class="table-wrap">
-                  <table class="data-table">
-                    <thead>
-                      <tr>
-                        <th style="width:40px;">ที่</th>
-                        <th class="col-item-name">รายการอุปกรณ์</th>
-                        <th style="width:105px;">รหัสพัสดุ</th>
-                        <th style="width:60px;">หน่วย</th>
-                        <th style="width:76px;" class="num">ติดตั้ง</th>
-                        <th style="width:76px;" class="num">รื้อถอน</th>
-                        <th style="width:78px;" class="num" title="นำกลับมาใช้">นำกลับฯ</th>
-                        <th style="width:155px;min-width:155px;">หมวดงาน</th>
-                        <th style="width:130px;">หมายเหตุ</th>
-                        <th style="width:120px;">จัดการ</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${
-                        pole.items.length === 0
-                          ? `<tr><td colspan="10" style="text-align:center;color:#64748b;padding:12px;">ยังไม่มีอุปกรณ์บนต้นนี้ — กด <strong>"+ เพิ่มต้นเสา/หัวเสา"</strong> หรือ <strong>"+ เพิ่มอุปกรณ์บนเสานี้"</strong></td></tr>`
-                          : pole.items
-                              .map((it, idx) => {
-                                const itemCatOpts = CATEGORIES.map(
-                                  (c) => `<option value="${c.id}" ${c.id === it.catId ? "selected" : ""}>${c.label}</option>`
-                                ).join("");
-                                const isSet = it.type === "set" && it.code && setMap.has(it.code);
-                                const isExpanded = isSet && expandedSetIds.has(it.id);
-                                const expandBtn = isSet
-                                  ? `<button type="button" class="btn btn-ghost btn-sm btn-toggle-set" data-id="${it.id}">${isExpanded ? "ซ่อน" : "ดูชุดSET"}</button>`
-                                  : "";
-                                const setInfo = isExpanded ? setMap.get(it.code) : null;
-                                const detailRow =
-                                  setInfo && setInfo.items && setInfo.items.length > 0
-                                    ? `<tr class="set-detail-row">
-                                         <td colspan="10" style="background:#f8fafc;padding:8px 16px;">
-                                           <div style="font-size:12px;color:#334155;">
-                                             <strong>ไส้ในชุด SET ${escapeHtml(it.code)} (${setInfo.items.length} รายการ):</strong>
-                                             <div style="margin-top:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:4px 14px;">
-                                               ${setInfo.items
-                                                 .map(
-                                                   (sub) =>
-                                                     `<div>• <code>${escapeHtml(sub.code)}</code> ${escapeHtml(sub.name)} — <strong>${roundQty(sub.qty * (Number(it.qtyNew) || 1))}</strong> ${escapeHtml(sub.unit)}</div>`
-                                                 )
-                                                 .join("")}
-                                             </div>
-                                           </div>
-                                         </td>
-                                       </tr>`
-                                    : "";
-                                const isMissingCode = !it.code && Boolean(String(it.name || "").trim());
-                                return `
-                                  <tr class="${isMissingCode ? "row-missing-code" : ""}">
-                                    <td class="m-hide-mobile">${idx + 1}</td>
-                                    <td class="m-full col-item-name" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
-                                      <div class="autocomplete-wrap">
-                                        <input type="text" class="inline-input ac-input" data-scope="pole" data-pidx="${pIdx}" data-id="${it.id}" placeholder="พิมพ์ค้นหา เช่น เสา, เทโคน, BA, รื้อ..." value="${escapeAttr(it.name)}" />
-                                      </div>
-                                      ${isMissingCode ? `<span class="missing-code-badge">⚠ ยังไม่เลือกรหัสพัสดุ</span>` : ""}
-                                    </td>
-                                    <td class="m-hide-mobile" data-label="รหัสพัสดุ"><code>${escapeHtml(it.code || "-")}</code></td>
-                                    <td class="m-hide-mobile" data-label="หน่วย">${escapeHtml(it.unit)}</td>
-                                    <td class="num" data-label="ติดตั้งใหม่"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
-                                    <td class="num" data-label="รื้อถอน"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
-                                    <td class="num" data-label="นำกลับมาใช้"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
-                                    <td class="m-full" data-label="หมวดงาน">
-                                      <select class="inline-input pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="catId">
-                                        ${itemCatOpts}
-                                      </select>
-                                    </td>
-                                    <td class="m-full" data-label="หมายเหตุ"><input type="text" class="inline-input pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
-                                    <td class="m-actions">
-                                      ${expandBtn}
-                                      <button type="button" class="btn btn-danger btn-sm btn-del-pole-item" data-pidx="${pIdx}" data-id="${it.id}">ลบ</button>
-                                    </td>
-                                  </tr>
-                                  ${detailRow}
-                                `;
-                              })
-                              .join("")
-                      }
-                    </tbody>
-                  </table>
-                </div>
-                <div class="pole-items-footer">
-                  <button type="button" class="btn btn-primary btn-sm btn-add-pole-item" data-pidx="${pIdx}">
-                    + เพิ่มอุปกรณ์บนเสานี้
-                  </button>
-                  ${
-                    pole.items.length > 0
-                      ? `<button type="button" class="btn btn-danger btn-sm btn-clear-pole-items" data-pidx="${pIdx}">🗑️ ลบอุปกรณ์ทั้งหมด</button>`
+              <!-- ตารางอุปกรณ์บนเสาต้นนี้ (เลือกหมวดงานก่อน แล้วค่อยเพิ่มพัสดุย่อย) -->
+              ${(() => {
+                const rawActiveCat = pole.activeCatId;
+                const activeCatId =
+                  rawActiveCat === undefined
+                    ? pole.items.length > 0
+                      ? "__ALL__"
                       : ""
+                    : rawActiveCat;
+                const isSpecificCat = CATEGORIES.some((c) => c.id === activeCatId);
+                const activeCatObj = isSpecificCat ? CATEGORIES.find((c) => c.id === activeCatId) : null;
+                const itemCountByCat = new Map();
+                pole.items.forEach((it) => {
+                  const cid = it.catId || "HV_03.1";
+                  itemCountByCat.set(cid, (itemCountByCat.get(cid) || 0) + 1);
+                });
+
+                const catSelectOptsHtml = [
+                  `<option value="" ${activeCatId === "" ? "selected" : ""}>-- เลือกหมวดงานก่อนเพิ่มอุปกรณ์ --</option>`,
+                  ...CATEGORIES.map((c) => {
+                    const cnt = itemCountByCat.get(c.id) || 0;
+                    const suffix = cnt > 0 ? ` (${cnt} รายการ)` : "";
+                    return `<option value="${c.id}" ${activeCatId === c.id ? "selected" : ""}>${escapeHtml(c.label)}${suffix}</option>`;
+                  }),
+                  `<option value="__ALL__" ${activeCatId === "__ALL__" ? "selected" : ""}>ทั้งหมด (${pole.items.length} รายการ)</option>`,
+                ].join("");
+
+                const usedCatChipsHtml = CATEGORIES.filter((c) => (itemCountByCat.get(c.id) || 0) > 0)
+                  .map((c) => {
+                    const cnt = itemCountByCat.get(c.id) || 0;
+                    const isActive = activeCatId === c.id;
+                    return `<button type="button" class="pole-cat-pill has-items ${isActive ? "is-active" : ""}" data-pidx="${pIdx}" data-catid="${c.id}">
+                      <span>${escapeHtml(c.label)}</span>
+                      <span class="pole-cat-count">${cnt}</span>
+                    </button>`;
+                  })
+                  .join("");
+
+                const renderPoleItemRow = (it, displayIdx) => {
+                  const isSet = it.type === "set" && it.code && setMap.has(it.code);
+                  const isExpanded = isSet && expandedSetIds.has(it.id);
+                  const expandBtn = isSet
+                    ? `<button type="button" class="btn btn-ghost btn-sm btn-toggle-set" data-id="${it.id}">${isExpanded ? "ซ่อน" : "ดูชุดSET"}</button>`
+                    : "";
+                  const setInfo = isExpanded ? setMap.get(it.code) : null;
+                  const detailRow =
+                    setInfo && setInfo.items && setInfo.items.length > 0
+                      ? `<tr class="set-detail-row">
+                           <td colspan="9" style="background:#f8fafc;padding:8px 16px;">
+                             <div style="font-size:12px;color:#334155;">
+                               <strong>ไส้ในชุด SET ${escapeHtml(it.code)} (${setInfo.items.length} รายการ):</strong>
+                               <div style="margin-top:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:4px 14px;">
+                                 ${setInfo.items
+                                   .map(
+                                     (sub) =>
+                                       `<div>• <code>${escapeHtml(sub.code)}</code> ${escapeHtml(sub.name)} — <strong>${roundQty(sub.qty * (Number(it.qtyNew) || 1))}</strong> ${escapeHtml(sub.unit)}</div>`
+                                   )
+                                   .join("")}
+                               </div>
+                             </div>
+                           </td>
+                         </tr>`
+                      : "";
+                  const isMissingCode = !it.code && Boolean(String(it.name || "").trim());
+                  return `
+                    <tr class="${isMissingCode ? "row-missing-code" : ""}">
+                      <td class="m-hide-mobile">${displayIdx}</td>
+                      <td class="m-full col-item-name" data-label="ที่ ${displayIdx} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
+                        <div class="autocomplete-wrap">
+                          <input type="text" class="inline-input ac-input" data-scope="pole" data-pidx="${pIdx}" data-id="${it.id}" placeholder="พิมพ์ค้นหา เช่น เสา, เทโคน, BA, รื้อ..." value="${escapeAttr(it.name)}" />
+                        </div>
+                        ${isMissingCode ? `<span class="missing-code-badge">⚠ ยังไม่เลือกรหัสพัสดุ</span>` : ""}
+                      </td>
+                      <td class="m-hide-mobile" data-label="รหัสพัสดุ"><code>${escapeHtml(it.code || "-")}</code></td>
+                      <td class="m-hide-mobile" data-label="หน่วย">${escapeHtml(it.unit)}</td>
+                      <td class="num" data-label="ติดตั้งใหม่"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
+                      <td class="num" data-label="รื้อถอน"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
+                      <td class="num" data-label="นำกลับมาใช้"><input type="number" step="any" class="inline-input inline-num pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
+                      <td class="m-full" data-label="หมายเหตุ"><input type="text" class="inline-input pole-item-field" data-pidx="${pIdx}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
+                      <td class="m-actions">
+                        ${expandBtn}
+                        <button type="button" class="btn btn-danger btn-sm btn-del-pole-item" data-pidx="${pIdx}" data-id="${it.id}">ลบ</button>
+                      </td>
+                    </tr>
+                    ${detailRow}
+                  `;
+                };
+
+                let tableBodyHtml = "";
+                const filteredItems = isSpecificCat
+                  ? pole.items.filter((it) => (it.catId || "HV_03.1") === activeCatId)
+                  : pole.items;
+
+                if (!isSpecificCat && activeCatId !== "__ALL__") {
+                  tableBodyHtml = `<tr><td colspan="9" class="pole-cat-empty-prompt">กรุณาเลือก <strong>หมวดงาน</strong> ด้านบนก่อน เพื่อป้องกันการลงหมวดผิด แล้วค่อยกด <strong>"+ เพิ่มอุปกรณ์"</strong></td></tr>`;
+                } else if (activeCatId === "__ALL__") {
+                  if (pole.items.length === 0) {
+                    tableBodyHtml = `<tr><td colspan="9" class="pole-cat-empty-prompt">ยังไม่มีอุปกรณ์บนต้นนี้ — เลือก <strong>หมวดงาน</strong> ด้านบน หรือกด <strong>"+ เพิ่มต้นเสา/หัวเสา"</strong></td></tr>`;
+                  } else {
+                    tableBodyHtml = CATEGORIES.map((c) => {
+                      const catItems = pole.items.filter((it) => (it.catId || "HV_03.1") === c.id);
+                      if (catItems.length === 0) return "";
+                      return `<tr class="pole-cat-group-row">
+                        <td colspan="9">
+                          <div class="pole-cat-group-head">
+                            <span>${escapeHtml(c.label)} (${catItems.length} รายการ)</span>
+                            <button type="button" class="btn btn-ghost btn-sm btn-jump-cat" data-pidx="${pIdx}" data-catid="${c.id}">เลือกหมวดนี้</button>
+                          </div>
+                        </td>
+                      </tr>` + catItems.map((it, idx) => renderPoleItemRow(it, idx + 1)).join("");
+                    }).join("");
                   }
-                </div>
-              </div>
+                } else if (filteredItems.length === 0) {
+                  tableBodyHtml = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:14px;">ยังไม่มีอุปกรณ์ในหมวด <strong>${escapeHtml(activeCatObj.label)}</strong> — กด <strong>"+ เพิ่มอุปกรณ์ (${escapeHtml(activeCatObj.label)})"</strong> ด้านล่าง</td></tr>`;
+                } else {
+                  tableBodyHtml = filteredItems.map((it, idx) => renderPoleItemRow(it, idx + 1)).join("");
+                }
+
+                return `
+                  <div class="pole-items-box">
+                    <div class="pole-items-head">
+                      <strong>รายการอุปกรณ์บนเสาต้นที่ ${pIdx + 1} (ติดตั้งใหม่ / รื้อถอน / นำกลับมาใช้ใหม่)</strong>
+                      ${
+                        activeCatObj
+                          ? `<span class="pole-active-cat-badge">กำลังประมาณการหมวด: ${escapeHtml(activeCatObj.label)}</span>`
+                          : activeCatId === "__ALL__"
+                          ? `<span class="pole-active-cat-badge is-all">กำลังแสดงทั้งหมด ${pole.items.length} รายการ</span>`
+                          : `<span class="pole-active-cat-badge is-warn">⚠ ยังไม่ได้เลือกหมวดงาน</span>`
+                      }
+                    </div>
+                    <div class="pole-cat-bar" data-pidx="${pIdx}">
+                      <div class="pole-cat-select-row">
+                        <label class="pole-cat-bar-label" for="poleCatSel_${pIdx}">1. เลือกหมวดงาน:</label>
+                        <select id="poleCatSel_${pIdx}" class="pole-cat-select" data-pidx="${pIdx}">
+                          ${catSelectOptsHtml}
+                        </select>
+                        ${
+                          usedCatChipsHtml
+                            ? `<div class="pole-cat-used-chips">${usedCatChipsHtml}</div>`
+                            : ""
+                        }
+                      </div>
+                    </div>
+                    <div class="table-wrap">
+                      <table class="data-table">
+                        <thead>
+                          <tr>
+                            <th style="width:40px;">ที่</th>
+                            <th class="col-item-name">รายการอุปกรณ์</th>
+                            <th style="width:105px;">รหัสพัสดุ</th>
+                            <th style="width:60px;">หน่วย</th>
+                            <th style="width:76px;" class="num">ติดตั้ง</th>
+                            <th style="width:76px;" class="num">รื้อถอน</th>
+                            <th style="width:78px;" class="num" title="นำกลับมาใช้">นำกลับฯ</th>
+                            <th style="width:160px;">หมายเหตุ</th>
+                            <th style="width:120px;">จัดการ</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${tableBodyHtml}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="pole-items-footer">
+                      ${
+                        isSpecificCat
+                          ? `<button type="button" class="btn btn-primary btn-sm btn-add-pole-item" data-pidx="${pIdx}" data-catid="${activeCatObj.id}">
+                               + เพิ่มอุปกรณ์ (${escapeHtml(activeCatObj.label)})
+                             </button>`
+                          : `<button type="button" class="btn btn-ghost btn-sm btn-add-pole-item is-locked" data-pidx="${pIdx}" data-catid="">
+                               + เพิ่มอุปกรณ์ (กรุณาเลือกหมวดงานด้านบนก่อน)
+                             </button>`
+                      }
+                      ${
+                        isSpecificCat && filteredItems.length > 0
+                          ? `<button type="button" class="btn btn-danger btn-sm btn-clear-pole-cat-items" data-pidx="${pIdx}" data-catid="${activeCatObj.id}">🗑️ ลบในหมวด ${escapeHtml(activeCatObj.label)} (${filteredItems.length})</button>`
+                          : ""
+                      }
+                      ${
+                        !isSpecificCat && pole.items.length > 0
+                          ? `<button type="button" class="btn btn-danger btn-sm btn-clear-pole-items" data-pidx="${pIdx}">🗑️ ลบอุปกรณ์ทั้งหมด</button>`
+                          : ""
+                      }
+                    </div>
+                  </div>
+                `;
+              })()}
             </div>
           </div>
         `;
@@ -2045,6 +2265,63 @@
       });
     });
 
+    container.querySelectorAll(".pole-check-rerender").forEach((el) => {
+      el.addEventListener("change", () => {
+        const p = state.poles[Number(el.dataset.pidx)];
+        if (p) {
+          p[el.dataset.field] = el.checked;
+          saveState();
+          renderPoles();
+        }
+      });
+    });
+
+    container.querySelectorAll(".btn-toggle-cfg2").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = state.poles[Number(btn.dataset.pidx)];
+        if (!p) return;
+        const isHV = btn.dataset.target === "HV";
+        const show = btn.dataset.action === "show";
+        if (isHV) {
+          p.showConfigHV2 = show;
+          if (!show) p.currentConfig2 = "";
+        } else {
+          p.showConfigLV2 = show;
+          if (!show) p.currentConfigLV2 = "";
+        }
+        saveState();
+        renderPoles();
+      });
+    });
+
+    container.querySelectorAll(".pole-clamp-check").forEach((el) => {
+      el.addEventListener("change", () => {
+        const p = state.poles[Number(el.dataset.pidx)];
+        if (p) {
+          p.lvWireClamp = el.checked ? el.value : "";
+          saveState();
+          renderPoles();
+        }
+      });
+    });
+
+    container.querySelectorAll(".pole-sl-radio").forEach((el) => {
+      el.addEventListener("change", () => {
+        const p = state.poles[Number(el.dataset.pidx)];
+        if (p) {
+          if (el.value) {
+            p.hasStreetLight = true;
+            p.streetLightType = el.value;
+          } else {
+            p.hasStreetLight = false;
+            p.streetLightType = "";
+          }
+          saveState();
+          renderPoles();
+        }
+      });
+    });
+
     container.querySelectorAll(".btn-apply-pole-plan").forEach((btn) => {
       btn.addEventListener("click", () => addPolePlanItems(Number(btn.dataset.pidx)));
     });
@@ -2058,8 +2335,42 @@
       });
     });
 
+    container.querySelectorAll(".pole-cat-select").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const pIdx = Number(sel.dataset.pidx);
+        const p = state.poles[pIdx];
+        if (!p) return;
+        p.activeCatId = sel.value || "";
+        saveState();
+        renderPoles();
+      });
+    });
+
+    container.querySelectorAll(".pole-cat-pill, .btn-jump-cat").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pIdx = Number(btn.dataset.pidx);
+        const p = state.poles[pIdx];
+        if (!p) return;
+        p.activeCatId = btn.dataset.catid || "";
+        saveState();
+        renderPoles();
+      });
+    });
+
     container.querySelectorAll(".btn-add-pole-item").forEach((btn) => {
-      btn.addEventListener("click", () => addBlankPoleItem(Number(btn.dataset.pidx)));
+      btn.addEventListener("click", () => addBlankPoleItem(Number(btn.dataset.pidx), btn.dataset.catid || ""));
+    });
+
+    container.querySelectorAll(".btn-clear-pole-cat-items").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pIdx = Number(btn.dataset.pidx);
+        const catId = btn.dataset.catid;
+        const p = state.poles[pIdx];
+        if (!p || !catId) return;
+        p.items = p.items.filter((x) => (x.catId || "HV_03.1") !== catId);
+        saveState();
+        renderAll();
+      });
     });
 
     container.querySelectorAll(".btn-clear-pole-items").forEach((btn) => {
@@ -2081,7 +2392,8 @@
         const f = inp.dataset.field;
         item[f] = f === "note" || f === "catId" ? inp.value : roundQty(inp.value);
         saveState();
-        renderSummary();
+        if (f === "catId") renderAll();
+        else renderSummary();
       });
     });
 

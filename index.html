@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229b" />
+  <link rel="stylesheet" href="styles.css?v=20261229c" />
 </head>
 <body>
   <header class="topbar">
@@ -85,6 +85,13 @@
 
         <!-- โหมด 1: รายต้น -->
         <div id="poleModeWrap">
+          <div class="poles-toolbar">
+            <span class="poles-toolbar-hint">💡 กดที่หัวเสาแต่ละต้นเพื่อพับหรือกางรายการ</span>
+            <div class="poles-toolbar-actions">
+              <button type="button" id="btnCollapseAllPoles" class="btn btn-ghost btn-sm">พับทั้งหมด</button>
+              <button type="button" id="btnExpandAllPoles" class="btn btn-ghost btn-sm">กางทั้งหมด</button>
+            </div>
+          </div>
           <div id="polesContainer" class="poles-container"></div>
           <div class="action-row" style="justify-content: flex-start; margin-top: 14px;">
             <button type="button" id="btnAddPoleCard" class="btn btn-primary">+ เพิ่มต้นเสา</button>
@@ -355,9 +362,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261229b"></script>
-  <script src="template_sheets.js?v=20261229b"></script>
+  <script src="data.js?v=20261229c"></script>
+  <script src="template_sheets.js?v=20261229c"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261229b"></script>
+  <script src="app.js?v=20261229c"></script>
 </body>
 </html>

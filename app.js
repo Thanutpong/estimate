@@ -959,6 +959,23 @@
       }
     });
 
+    const btnCollapseAll = $("btnCollapseAllPoles");
+    const btnExpandAll = $("btnExpandAllPoles");
+    if (btnCollapseAll) {
+      btnCollapseAll.addEventListener("click", () => {
+        state.poles.forEach((p) => { p.collapsed = true; });
+        saveState();
+        renderPoles();
+      });
+    }
+    if (btnExpandAll) {
+      btnExpandAll.addEventListener("click", () => {
+        state.poles.forEach((p) => { p.collapsed = false; });
+        saveState();
+        renderPoles();
+      });
+    }
+
     $("btnAddPoleCard").addEventListener("click", () => {
       state.poles.push(createDefaultPole());
       saveState();
@@ -1644,14 +1661,28 @@
           (c) => `<option value="${c.id}" ${c.id === pole.catId ? "selected" : ""}>${c.label}</option>`
         ).join("");
 
+        const sizeObj = NEW_POLE_SIZES.find((x) => x[0] === pole.newPoleSize);
+        const headObj = NEW_POLE_HEADS.find((x) => x[0] === pole.newPoleHead);
+        const summaryParts = [];
+        if (pole.newPoleSize && sizeObj) summaryParts.push(sizeObj[1].replace(/\s*\(.*?\)/, ""));
+        if (pole.newPoleHead && headObj) summaryParts.push(headObj[1]);
+        if (Number(pole.meterCount) > 0) summaryParts.push(`มิเตอร์ ${pole.meterCount}`);
+        const summaryText = summaryParts.length > 0 ? summaryParts.join(" · ") : "";
+        const isCollapsed = Boolean(pole.collapsed);
+
         return `
-          <div class="pole-card" data-pole-idx="${pIdx}">
-            <div class="pole-card-head">
+          <div class="pole-card ${isCollapsed ? "is-collapsed" : ""}" data-pole-idx="${pIdx}">
+            <div class="pole-card-head" data-pidx="${pIdx}">
               <div class="pole-card-title">
+                <span class="pole-chevron" aria-hidden="true">▾</span>
                 <span>เสาต้นที่ ${pIdx + 1}</span>
                 <span class="pill pill-purple">${pole.items.length} อุปกรณ์</span>
+                ${summaryText ? `<span class="pole-summary-meta">${escapeHtml(summaryText)}</span>` : ""}
               </div>
               <div class="boq-head-actions">
+                <button type="button" class="btn btn-ghost btn-sm btn-toggle-pole" data-pidx="${pIdx}">
+                  ${isCollapsed ? "กางออก" : "พับเก็บ"}
+                </button>
                 ${
                   state.poles.length > 1
                     ? `<button type="button" class="btn btn-danger btn-sm btn-del-pole" data-pidx="${pIdx}">ลบต้นนี้</button>`
@@ -1752,9 +1783,9 @@
                         <th>รายการอุปกรณ์ (พิมพ์ค้นหาคำใกล้เคียง)</th>
                         <th style="width:110px;">รหัสพัสดุ</th>
                         <th style="width:65px;">หน่วย</th>
-                        <th style="width:82px;" class="num">ติดตั้งใหม่</th>
-                        <th style="width:82px;" class="num">รื้อถอน</th>
-                        <th style="width:88px;" class="num">นำกลับมาใช้</th>
+                        <th style="width:60px;" class="num">ติดตั้ง</th>
+                        <th style="width:56px;" class="num">รื้อถอน</th>
+                        <th style="width:66px;" class="num" title="นำกลับมาใช้">นำกลับฯ</th>
                         <th style="width:155px;min-width:155px;">หมวดงาน</th>
                         <th style="width:130px;">หมายเหตุ</th>
                         <th style="width:120px;">จัดการ</th>
@@ -1841,6 +1872,19 @@
         `;
       })
       .join("");
+
+    // Toggle collapse/expand per pole card
+    container.querySelectorAll(".pole-card-head").forEach((head) => {
+      head.addEventListener("click", (e) => {
+        if (e.target.closest(".btn-del-pole")) return;
+        const pIdx = Number(head.dataset.pidx);
+        const p = state.poles[pIdx];
+        if (!p) return;
+        p.collapsed = !p.collapsed;
+        saveState();
+        renderPoles();
+      });
+    });
 
     // Bind pole meta events
     container.querySelectorAll(".pole-field").forEach((el) => {

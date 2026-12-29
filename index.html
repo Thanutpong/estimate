@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229j" />
+  <link rel="stylesheet" href="styles.css?v=20261229k" />
 </head>
 <body>
   <header class="topbar">
@@ -47,6 +47,21 @@
         <button type="button" id="btnDeleteJob" class="btn btn-danger btn-sm">ลบงานนี้</button>
       </div>
     </div>
+
+    <!-- ชื่องาน & รายละเอียดงาน (แยกออกจากข้อ 1) -->
+    <div class="job-meta-bar job-meta-standalone">
+      <div class="form-group">
+        <label for="jobName">ชื่องาน / โครงการ <span class="req">*</span></label>
+        <input type="text" id="jobName" placeholder="เช่น ขยายเขตระบบจำหน่าย 22 kV บ้านจัดสรร..." />
+        <div id="jobMetaStatus" class="job-meta-status"></div>
+      </div>
+      <div class="form-group job-meta-btn-wrap">
+        <button type="button" id="btnOpenJobDetails" class="btn btn-primary job-details-btn">
+          📝 กรอกรายละเอียดงาน (ข้อมูลงาน)
+        </button>
+      </div>
+    </div>
+
     <!-- แถบเลือกโหมดการทำงาน -->
     <div class="mode-switcher-bar" role="tablist" aria-label="โหมดประมาณการ">
       <button type="button" id="btnModePole" class="mode-tab active" data-mode="pole">
@@ -57,34 +72,19 @@
       </button>
     </div>
 
-    <!-- ข้อ 1: ข้อมูลงาน + โหมดรายต้น หรือ โหมดบ้านจัดสรร -->
+    <!-- ข้อ 1: สภาพเสาปัจจุบัน & เปลี่ยนเป็นเสาใหม่ -->
     <section class="card">
       <div class="card-header">
-        <h2 id="section1Title">1. ข้อมูลงาน สภาพเสาปัจจุบัน &amp; เปลี่ยนเป็นเสาใหม่ (รายต้น)</h2>
-        <span id="section1Pill" class="pill">กรอกทีละต้น</span>
+        <h2 id="section1Title">1. สภาพเสาปัจจุบัน &amp; เปลี่ยนเป็นเสาใหม่ (รายต้น)</h2>
       </div>
       <div class="card-body">
-        <!-- ข้อมูลงานหลัก (ใช้ร่วมกันทั้ง 2 โหมด) -->
-        <div class="job-meta-bar">
-          <div class="form-group">
-            <label for="jobName">ชื่องาน / โครงการ <span class="req">*</span></label>
-            <input type="text" id="jobName" placeholder="เช่น ขยายเขตระบบจำหน่าย 22 kV บ้านจัดสรร..." />
-            <div id="jobMetaStatus" class="job-meta-status"></div>
-          </div>
-          <div class="form-group job-meta-btn-wrap">
-            <button type="button" id="btnOpenJobDetails" class="btn btn-primary job-details-btn">
-              📝 กรอกรายละเอียดงาน (ข้อมูลงาน)
-            </button>
-          </div>
-        </div>
-
         <!-- โหมด 1: รายต้น -->
         <div id="poleModeWrap">
           <div class="poles-toolbar">
-            <span class="poles-toolbar-hint">💡 กดที่หัวเสาแต่ละต้นเพื่อพับหรือกางรายการ</span>
+            <span class="poles-toolbar-hint">💡 กดที่หัวเสาแต่ละต้นเพื่อแสดงข้อมูลหรือซ่อน</span>
             <div class="poles-toolbar-actions">
-              <button type="button" id="btnCollapseAllPoles" class="btn btn-ghost btn-sm">พับทั้งหมด</button>
-              <button type="button" id="btnExpandAllPoles" class="btn btn-ghost btn-sm">กางทั้งหมด</button>
+              <button type="button" id="btnCollapseAllPoles" class="btn btn-ghost btn-sm">ซ่อนทั้งหมด</button>
+              <button type="button" id="btnExpandAllPoles" class="btn btn-ghost btn-sm">แสดงข้อมูลทั้งหมด</button>
             </div>
           </div>
           <div id="polesContainer" class="poles-container"></div>
@@ -98,10 +98,10 @@
       </div>
     </section>
 
-    <!-- ข้อ 2: ใบถอดประมาณการรวม (แยกตามแผนก / รวมรายการซ้ำ) -->
+    <!-- ข้อ 2: ใบถอดประมาณการรวม (แยกตามแผนก) -->
     <section class="card">
       <div class="card-header">
-        <h2>2. ใบถอดประมาณการรวม (แยกตามแผนก / รวมรายการซ้ำ)</h2>
+        <h2>2. ใบถอดประมาณการรวม (แยกตามแผนก)</h2>
         <div id="boqSummaryStats" class="boq-summary-stats"></div>
       </div>
       <div class="card-body">
@@ -375,9 +375,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261229j"></script>
-  <script src="template_sheets.js?v=20261229j"></script>
+  <script src="data.js?v=20261229k"></script>
+  <script src="template_sheets.js?v=20261229k"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261229j"></script>
+  <script src="app.js?v=20261229k"></script>
 </body>
 </html>

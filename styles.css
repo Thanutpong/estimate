@@ -734,6 +734,17 @@ input:focus, select:focus {
   box-shadow: var(--glass-shadow-sm);
 }
 
+.job-meta-standalone {
+  margin-bottom: 0;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 15px 18px;
+  box-shadow: var(--glass-shadow-sm);
+}
+
 .job-meta-btn-wrap { justify-content: flex-end; }
 .job-details-btn { white-space: nowrap; min-height: 41px; }
 

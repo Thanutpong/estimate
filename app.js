@@ -224,11 +224,24 @@
     });
   });
 
+  const SAC_ALIASES = {
+    "1020050000": "สาย SAC 50",
+    "1020050001": "สาย SAC 95",
+    "1020050002": "สาย SAC 120",
+    "1020050003": "สาย SAC 150",
+    "1020050004": "สาย SAC 185",
+    "1020050005": "สาย SAC 240",
+    "1020050200": "สาย TAC 3x50",
+    "1020050202": "สาย TAC 3x120",
+    "1020050203": "สาย TAC 3x185",
+    "1020050204": "สาย TAC 3x240",
+  };
+
   raw.materials.forEach((m) => {
     matMap.set(m.code, m);
     if (setMap.has(m.code)) return;
     const freq = freqMap.get(m.code);
-    const alias = freq?.alias || "";
+    const alias = freq?.alias || SAC_ALIASES[m.code] || "";
     catalog.push({
       type: "material",
       code: m.code,
@@ -882,11 +895,12 @@
     if (titleEl) {
       titleEl.textContent =
         mode === "estate"
-          ? "1. ข้อมูลโครงการ & กรอกจำนวนรวม (โหมดบ้านจัดสรร / ที่ดินแบ่งขาย)"
-          : "1. ข้อมูลงาน สภาพเสาปัจจุบัน & เปลี่ยนเป็นเสาใหม่ (รายต้น)";
+          ? "1. โครงการ & กรอกจำนวนรวม (โหมดบ้านจัดสรร / ที่ดินแบ่งขาย)"
+          : "1. สภาพเสาปัจจุบัน & เปลี่ยนเป็นเสาใหม่ (รายต้น)";
     }
     if (pillEl) {
-      pillEl.textContent = mode === "estate" ? "กรอกจำนวนรวม" : "กรอกทีละต้น";
+      pillEl.textContent = mode === "estate" ? "กรอกจำนวนรวม" : "";
+      pillEl.classList.toggle("hidden", mode !== "estate");
     }
   }
 
@@ -1801,7 +1815,7 @@
               </div>
               <div class="boq-head-actions">
                 <button type="button" class="btn btn-ghost btn-sm btn-toggle-pole" data-pidx="${pIdx}">
-                  ${isCollapsed ? "กางออก" : "พับเก็บ"}
+                  ${isCollapsed ? "แสดงข้อมูล" : "ซ่อน"}
                 </button>
                 ${
                   state.poles.length > 1

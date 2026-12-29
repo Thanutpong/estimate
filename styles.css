@@ -546,11 +546,26 @@ input:focus, select:focus {
 }
 
 .inline-num {
-  width: 54px;
-  padding: 4px 5px;
-  font-size: 12.5px;
+  width: 68px;
+  min-width: 62px;
+  padding: 5px 6px;
+  font-size: 13.5px;
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.inline-num::-webkit-outer-spin-button,
+.inline-num::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.col-item-name {
+  width: 300px;
+  max-width: 340px;
+  min-width: 220px;
 }
 
 .inline-cat-sel {
@@ -1211,11 +1226,16 @@ input:focus, select:focus {
     margin-top: 2px;
   }
   .pole-items-box .data-table td.m-actions .btn { flex: 1; }
+  .col-item-name {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+  }
   .pole-items-box .inline-num {
     width: 100% !important;
-    min-height: 36px !important;
-    padding: 4px 6px !important;
-    font-size: 15px !important;
+    min-height: 38px !important;
+    padding: 5px 6px !important;
+    font-size: 16px !important;
     text-align: center !important;
   }
   .ac-item {

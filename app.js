@@ -1779,13 +1779,13 @@
                   <table class="data-table">
                     <thead>
                       <tr>
-                        <th style="width:42px;">ที่</th>
-                        <th>รายการอุปกรณ์ (พิมพ์ค้นหาคำใกล้เคียง)</th>
-                        <th style="width:110px;">รหัสพัสดุ</th>
-                        <th style="width:65px;">หน่วย</th>
-                        <th style="width:60px;" class="num">ติดตั้ง</th>
-                        <th style="width:56px;" class="num">รื้อถอน</th>
-                        <th style="width:66px;" class="num" title="นำกลับมาใช้">นำกลับฯ</th>
+                        <th style="width:40px;">ที่</th>
+                        <th class="col-item-name">รายการอุปกรณ์</th>
+                        <th style="width:105px;">รหัสพัสดุ</th>
+                        <th style="width:60px;">หน่วย</th>
+                        <th style="width:76px;" class="num">ติดตั้ง</th>
+                        <th style="width:76px;" class="num">รื้อถอน</th>
+                        <th style="width:78px;" class="num" title="นำกลับมาใช้">นำกลับฯ</th>
                         <th style="width:155px;min-width:155px;">หมวดงาน</th>
                         <th style="width:130px;">หมายเหตุ</th>
                         <th style="width:120px;">จัดการ</th>
@@ -1827,7 +1827,7 @@
                                 return `
                                   <tr>
                                     <td class="m-hide-mobile">${idx + 1}</td>
-                                    <td class="m-full" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
+                                    <td class="m-full col-item-name" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
                                       <div class="autocomplete-wrap">
                                         <input type="text" class="inline-input ac-input" data-scope="pole" data-pidx="${pIdx}" data-id="${it.id}" placeholder="พิมพ์ค้นหา เช่น เสา, เทโคน, BA, รื้อ..." value="${escapeAttr(it.name)}" />
                                       </div>

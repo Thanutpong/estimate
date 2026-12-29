@@ -169,7 +169,9 @@
     ["เหล็กประกับ", "brace flat"],
     ["สายล่อฟ้า", "overhead ground wire ohgw"],
     ["ยึดโยง", "guy gy"],
-    ["เคเบิลอากาศ", "aerial cable sac"],
+    ["เคเบิลอากาศ", "aerial cable sac space"],
+    ["sac", "aerial cable al 22 kv space"],
+    ["สายsac", "aerial cable al 22 kv sac"],
     ["หม้อแปลง", "transformer"],
     ["ฟิวส์", "fuse cutout cut-out"],
     ["ล่อฟ้า", "lightning arrester"],
@@ -299,6 +301,7 @@
     // Search full catalog whenever user types >= 2 chars so poles and non-frequent materials are never hidden
     const pool = q.length >= 2 ? catalog : frequentCatalog;
     const isPoleQuery = q.includes("เสา") || q.includes("pole") || q.includes("คอร");
+    const isSacQuery = q.includes("sac") || q.includes("เคเบิลอากาศ");
     const runSearch = (list) => {
       const hits = [];
       for (let i = 0; i < list.length; i++) {
@@ -340,6 +343,10 @@
           // Prioritize actual concrete pole materials (10000100xx / POLE,CONCRETE) when searching for poles
           if (isPoleQuery && item.type === "material" && (/^100001/.test(item.code) || /^pole\s*,/.test(nameLower))) {
             score += 260;
+          }
+          // Prioritize SAC / 22 kV aerial cables when searching for SAC
+          if (isSacQuery && item.type === "material" && (/^102005/.test(item.code) || nameLower.includes("aerial"))) {
+            score += 220;
           }
           if (item.type === "set") score += 10;
           hits.push({ item, score, fullMatch });
@@ -578,12 +585,18 @@
     const el = $("jobMetaStatus");
     if (!el) return;
     const m = normalizeMeta(state.meta);
+    const isCustomerOp = (m.custOperator || "ผู้ใช้ไฟดำเนินการ") !== "PEA ดำเนินการ";
     const checks = [
       ["ที่อยู่", Boolean(m.address && m.address.trim())],
       ["เลขคำร้อง", Boolean(m.reqNo && m.reqNo.trim())],
       ["WBS", Boolean(m.wbsNo && m.wbsNo.trim())],
-      ["วิศวกร", Boolean((m.engineerName && m.engineerName.trim()) || (m.engineer && m.engineer.trim()))],
     ];
+    if (isCustomerOp) {
+      checks.push([
+        "วิศวกร",
+        Boolean((m.engineerName && m.engineerName.trim()) || (m.engineer && m.engineer.trim())),
+      ]);
+    }
     const done = checks.filter((c) => c[1]).map((c) => c[0]);
     const missing = checks.filter((c) => !c[1]).map((c) => c[0]);
     const chips = [];
@@ -930,6 +943,14 @@
     renderAll();
   }
 
+  function updateEngineerSectionVisibility() {
+    const sec = $("jdEngineerSection");
+    if (!sec) return;
+    const opEl = $("jd_custOperator");
+    const opVal = opEl ? opEl.value : (state.meta?.custOperator || "ผู้ใช้ไฟดำเนินการ");
+    sec.classList.toggle("hidden", opVal === "PEA ดำเนินการ");
+  }
+
   function openJobDetailsModal() {
     const modal = $("jobDetailsModal");
     if (!modal) return;
@@ -939,6 +960,7 @@
       const el = $(`jd_${k}`);
       if (el) el.value = meta[k] ?? "";
     });
+    updateEngineerSectionVisibility();
     modal.classList.remove("hidden");
   }
 
@@ -953,6 +975,7 @@
       const el = $(`jd_${k}`);
       if (el) state.meta[k] = el.value;
     });
+    updateEngineerSectionVisibility();
     saveState();
     const jobNameEl = $("jobName");
     if (jobNameEl) jobNameEl.value = state.meta.jobName || "";
@@ -2574,7 +2597,7 @@
         infoRows[18][10] = trText ? "หม้อแปลงที่ติดตั้ง" : "";
         infoRows[18][11] = trText;
       }
-      setCell(19, 1, formatEngineerLine(m));
+      setCell(19, 1, (m.custOperator || "ผู้ใช้ไฟดำเนินการ") === "PEA ดำเนินการ" ? "" : formatEngineerLine(m));
       setCell(22, 1, toNumOrStr(m.hotlineKm));
     } else {
       infoRows = [

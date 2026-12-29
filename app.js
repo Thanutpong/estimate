@@ -544,7 +544,7 @@
   function formatCustTransformerLine(meta) {
     const parts = [];
     if (meta.custTransformer) parts.push(meta.custTransformer.trim());
-    if (meta.custTrType) parts.push(`ชนิด${meta.custTrType.trim()}`);
+    if (meta.custTrType) parts.push(`แบบ${meta.custTrType.trim()}`);
     if (meta.custTrVoltage) parts.push(`แรงดัน ${meta.custTrVoltage.trim()} เควี`);
     return parts.join(" ");
   }

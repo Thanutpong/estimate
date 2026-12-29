@@ -152,7 +152,9 @@
   ];
 
   const SYNONYMS = [
-    ["เสา", "pole"],
+    ["เสา", "pole concrete"],
+    ["คอร", "concrete pole"],
+    ["คอนกรีต", "concrete pole"],
     ["เทโคน", "foundation concrete 1/3/5"],
     ["คอน", "crossarm x-arm a-arm"],
     ["แขนข้าง", "a-arm alley"],
@@ -294,13 +296,16 @@
       return frequentCatalog.slice(0, limit);
     }
 
-    // Search frequentCatalog ("ใช้บ่อย") first for instant speed
-    const runSearch = (pool) => {
+    // Search full catalog whenever user types >= 2 chars so poles and non-frequent materials are never hidden
+    const pool = q.length >= 2 ? catalog : frequentCatalog;
+    const isPoleQuery = q.includes("เสา") || q.includes("pole") || q.includes("คอร");
+    const runSearch = (list) => {
       const hits = [];
-      for (let i = 0; i < pool.length; i++) {
-        const item = pool[i];
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
         const blob = item.searchBlob;
         const codeLower = item.code.toLowerCase();
+        const nameLower = (item.name || "").toLowerCase();
         const aliasLower = (item.alias || "").toLowerCase();
         if (codeLower === q) {
           hits.push({ item, score: 1000, fullMatch: true });
@@ -332,6 +337,10 @@
           const fullMatch = matched === tokens.length;
           if (fullMatch) score += 150;
           if (item.isFrequent) score += 40;
+          // Prioritize actual concrete pole materials (10000100xx / POLE,CONCRETE) when searching for poles
+          if (isPoleQuery && item.type === "material" && (/^100001/.test(item.code) || /^pole\s*,/.test(nameLower))) {
+            score += 260;
+          }
           if (item.type === "set") score += 10;
           hits.push({ item, score, fullMatch });
         }
@@ -339,14 +348,8 @@
       return hits;
     };
 
-    let fastHits = runSearch(frequentCatalog);
-    const hasFullMatchInFreq = fastHits.some((h) => h.fullMatch);
-    // Fallback to full catalog if no item in frequentCatalog matched ALL tokens
-    if (!hasFullMatchInFreq && q.length >= 3) {
-      fastHits = runSearch(catalog);
-    }
-
-    return fastHits
+    const hits = runSearch(pool);
+    return hits
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map((x) => x.item);
@@ -567,7 +570,7 @@
 
   function normalizeUnitLabel(unit) {
     const u = String(unit || "").trim();
-    if (u === "ม.") return "เมตร";
+    if (u === "เมตร") return "ม.";
     return u;
   }
 
@@ -1227,7 +1230,7 @@
       if (pole.includeWire50) {
         upsertIntoList(
           pole.items,
-          buildItemObject(catId, "1020050000", 100, 0, 0, "กรณีงานไม่มีสายแรงสูง", "เมตร")
+          buildItemObject(catId, "1020050000", 0.01, 0, 0, "กรณีงานไม่มีสายแรงสูง", "ม.")
         );
       }
 
@@ -1306,7 +1309,7 @@
     const mode = $("wireUnitMode").value;
     const totalMeters = phases * span * (1 + slack / 100);
     const qty = mode === "km" ? roundQty(totalMeters / 1000) : roundQty(totalMeters);
-    const unitLabel = mode === "km" ? "กม." : "เมตร";
+    const unitLabel = mode === "km" ? "กม." : "ม.";
     const note = `สายแยกจากเสา (${phases} เส้น x ${span} ม. + เผื่อ ${slack}%)`;
     upsertIntoList(state.extraItems, buildItemObject(catId, code, qty, 0, 0, note, unitLabel));
     saveState();
@@ -1384,8 +1387,8 @@
     const totalMeters = roundQty((Number(wire.phases) || 1) * (Number(wire.span) || 0));
     const wirePreviewText =
       wire.unitMode === "km"
-        ? `${roundQty(totalMeters / 1000)} กม. (${totalMeters} เมตร)`
-        : `${totalMeters} เมตร`;
+        ? `${roundQty(totalMeters / 1000)} กม. (${totalMeters} ม.)`
+        : `${totalMeters} ม.`;
 
     const deptsHtml = ESTATE_DEPTS.map((dept) => {
       const items = est.depts[dept.key] || [];
@@ -1852,7 +1855,7 @@
                       </label>
                       <label class="checkbox-label">
                         <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="includeWire50" ${pole.includeWire50 ? "checked" : ""} />
-                        <span>รวมสาย 50 (<code>1020050000</code> 100 เมตร)</span>
+                        <span>รวมสาย 50 (<code>1020050000</code> 0.01 ม.)</span>
                       </label>
                     </div>
                   </div>

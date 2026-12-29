@@ -63,10 +63,10 @@
 
   const NEW_POLE_HEADS = [
     ["", "-- ไม่เลือกหัวเสา --"],
-    ["BA_12", "BA บนเสา 12.20 + Line post + สาย 50 (20214) [ชุด BA]"],
-    ["BA_14", "BA บนเสา 14.30 + Line post + สาย 50 (20214) [ชุด BA]"],
-    ["BA_AL_12", "BA AL บนเสา 12.20 + Line post + สาย 50 (20235) [ชุด BA]"],
-    ["BA_AL_14", "BA AL บนเสา 14.30 + Line post + สาย 50 (20235) [ชุด BA]"],
+    ["BA_12", "หัวเสา BA บนเสา 12.20"],
+    ["BA_14", "หัวเสา BA บนเสา 14.30"],
+    ["BA_AL_12", "หัวเสา BA AL บนเสา 12.20"],
+    ["BA_AL_14", "หัวเสา BA AL บนเสา 14.30"],
     ["20201", "SP — X-ARM-C, 3-P, SP 0-5 (20201) [ใช้บ่อย]"],
     ["20231", "SP.AL — A-ARM-C, 3-P, SP 0-5 (20231) [ใช้บ่อย]"],
     ["20202", "DP — X-ARM-C, 3-P, DP 5-30 (20202)"],
@@ -426,6 +426,7 @@
     "substation",
     "feeder",
     "distanceKm",
+    "custOperator",
     "custPoleSize",
     "custPoleQty",
     "custWireType",
@@ -468,6 +469,7 @@
       substation: "",
       feeder: "",
       distanceKm: "",
+      custOperator: "ผู้ใช้ไฟดำเนินการ",
       custPoleSize: "",
       custPoleQty: "",
       custWireType: "",
@@ -1724,10 +1726,6 @@
                         <span>เทโคนแรงสูง (<code>14202</code>)</span>
                       </label>
                       <label class="checkbox-label">
-                        <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="withFoundationLV" ${pole.withFoundationLV ? "checked" : ""} />
-                        <span>เทโคนแรงต่ำ (<code>14201</code>)</span>
-                      </label>
-                      <label class="checkbox-label">
                         <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="includeWire50" ${pole.includeWire50 ? "checked" : ""} />
                         <span>รวมสาย 50 (<code>1020050000</code> 0.1 กม.)</span>
                       </label>
@@ -2401,6 +2399,7 @@
       setCell(17, 1, m.substation);
       setCell(17, 3, m.feeder);
       setCell(17, 5, toNumOrStr(m.distanceKm));
+      setCell(18, 0, `รายละเอียดส่วน${m.custOperator || "ผู้ใช้ไฟดำเนินการ"} (ขนาด/จำนวนเสา, ขนาดสาย, ระยะทาง)`);
       setCell(18, 2, toNumOrStr(m.custPoleSize));
       setCell(18, 4, toNumOrStr(m.custPoleQty));
       setCell(18, 6, m.custWireType);

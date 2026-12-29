@@ -11,7 +11,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ประมาณการ PEA" />
-  <link rel="stylesheet" href="styles.css?v=20261228a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261229a" />
 </head>
 <body>
   <header class="topbar">
@@ -277,8 +280,15 @@
         </div>
 
         <hr class="divider" />
-        <p class="panel-title" style="margin-bottom:8px;">รายละเอียดส่วนผู้ใช้ไฟดำเนินการ</p>
+        <p class="panel-title" style="margin-bottom:8px;">รายละเอียดส่วนดำเนินการ (เสา / สาย / หม้อแปลง)</p>
         <div class="form-grid">
+          <div class="form-group span-2">
+            <label for="jd_custOperator">ผู้ดำเนินการ</label>
+            <select id="jd_custOperator">
+              <option value="ผู้ใช้ไฟดำเนินการ">ผู้ใช้ไฟดำเนินการ</option>
+              <option value="PEA ดำเนินการ">PEA ดำเนินการ</option>
+            </select>
+          </div>
           <div class="form-group">
             <label for="jd_custPoleSize">ขนาดเสา (เมตร)</label>
             <input type="text" id="jd_custPoleSize" placeholder="เช่น 12.2" />
@@ -345,9 +355,9 @@
     </div>
   </div>
 
-  <script src="data.js?v=20261228a"></script>
-  <script src="template_sheets.js?v=20261228a"></script>
+  <script src="data.js?v=20261229a"></script>
+  <script src="template_sheets.js?v=20261229a"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261228a"></script>
+  <script src="app.js?v=20261229a"></script>
 </body>
 </html>

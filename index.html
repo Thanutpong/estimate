@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229g" />
+  <link rel="stylesheet" href="styles.css?v=20261229h" />
 </head>
 <body>
   <header class="topbar">
@@ -27,14 +27,8 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button type="button" id="btnNewJob" class="btn btn-primary">
-          🆕 เพิ่มงานใหม่
-        </button>
         <button type="button" id="btnExportExcel" class="btn btn-success">
           📊 Export Excel (.xlsx)
-        </button>
-        <button type="button" id="btnClearAll" class="btn btn-ghost" title="ล้างข้อมูลในงานนี้">
-          🗑️ ล้างใบถอด
         </button>
       </div>
     </div>
@@ -75,6 +69,7 @@
           <div class="form-group">
             <label for="jobName">ชื่องาน / โครงการ <span class="req">*</span></label>
             <input type="text" id="jobName" placeholder="เช่น ขยายเขตระบบจำหน่าย 22 kV บ้านจัดสรร..." />
+            <div id="jobMetaStatus" class="job-meta-status"></div>
           </div>
           <div class="form-group job-meta-btn-wrap">
             <button type="button" id="btnOpenJobDetails" class="btn btn-primary job-details-btn">
@@ -107,15 +102,29 @@
     <section class="card">
       <div class="card-header">
         <h2>2. ใบถอดประมาณการรวม (แยกตามแผนก / รวมรายการซ้ำ)</h2>
-        <button type="button" id="btnExportExcelBottom" class="btn btn-success btn-sm">
-          📊 Export Excel (.xlsx)
-        </button>
+        <div id="boqSummaryStats" class="boq-summary-stats"></div>
       </div>
       <div class="card-body">
+        <div id="boqDeptFilters" class="filter-pills boq-dept-filters" role="tablist" aria-label="กรองตามแผนก">
+          <button type="button" class="chip active" data-group="ALL">ทั้งหมด</button>
+          <button type="button" class="chip" data-group="แรงสูง">แรงสูง</button>
+          <button type="button" class="chip" data-group="หม้อแปลง">หม้อแปลง</button>
+          <button type="button" class="chip" data-group="แรงต่ำ">แรงต่ำ</button>
+          <button type="button" class="chip" data-group="ไฟสาธารณะ">ไฟสาธารณะ</button>
+        </div>
         <div id="mergedBoqPreview" class="boq-container"></div>
       </div>
     </section>
+
+    <div class="danger-zone-bar">
+      <span>ต้องการเริ่มต้นใหม่เฉพาะงานนี้?</span>
+      <button type="button" id="btnClearAll" class="btn btn-danger btn-sm" title="ล้างข้อมูลในงานนี้">
+        🗑️ ล้างใบถอดงานนี้
+      </button>
+    </div>
   </main>
+
+  <div id="saveToast" class="save-toast" aria-live="polite">✓ บันทึกแล้ว</div>
 
   <!-- Modal กรอกรายละเอียดงาน (ตามชีทข้อมูลงาน) -->
   <div id="jobDetailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="jobDetailsModalTitle">
@@ -354,17 +363,19 @@
           </div>
         </div>
 
-        <div class="modal-actions" style="justify-content: flex-end;">
-          <button type="button" id="btnCancelJobDetails" class="btn btn-ghost">ยกเลิก</button>
-          <button type="button" id="btnSaveJobDetails" class="btn btn-primary">💾 บันทึกข้อมูลงาน</button>
+        <div class="modal-actions" style="justify-content: space-between; align-items: center;">
+          <span class="modal-autosave-hint">✓ ข้อมูลจะถูกบันทึกอัตโนมัติขณะพิมพ์</span>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btnSaveJobDetails" class="btn btn-primary">เสร็จสิ้น / ปิดหน้าต่าง</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="data.js?v=20261229g"></script>
-  <script src="template_sheets.js?v=20261229g"></script>
+  <script src="data.js?v=20261229h"></script>
+  <script src="template_sheets.js?v=20261229h"></script>
   <script src="xlsx.full.min.js"></script>
-  <script src="app.js?v=20261229g"></script>
+  <script src="app.js?v=20261229h"></script>
 </body>
 </html>

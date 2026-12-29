@@ -554,6 +554,44 @@
   let state = jobsStore.jobs[0];
 
   const expandedSetIds = new Set();
+  let boqDeptFilter = "ALL";
+  let saveToastTimer = null;
+
+  function showSaveToast() {
+    const el = $("saveToast");
+    if (!el) return;
+    el.classList.add("show");
+    clearTimeout(saveToastTimer);
+    saveToastTimer = setTimeout(() => el.classList.remove("show"), 1600);
+  }
+
+  function normalizeUnitLabel(unit) {
+    const u = String(unit || "").trim();
+    if (u === "ม.") return "เมตร";
+    return u;
+  }
+
+  function renderJobMetaStatus() {
+    const el = $("jobMetaStatus");
+    if (!el) return;
+    const m = normalizeMeta(state.meta);
+    const checks = [
+      ["ที่อยู่", Boolean(m.address && m.address.trim())],
+      ["เลขคำร้อง", Boolean(m.reqNo && m.reqNo.trim())],
+      ["WBS", Boolean(m.wbsNo && m.wbsNo.trim())],
+      ["วิศวกร", Boolean((m.engineerName && m.engineerName.trim()) || (m.engineer && m.engineer.trim()))],
+    ];
+    const done = checks.filter((c) => c[1]).map((c) => c[0]);
+    const missing = checks.filter((c) => !c[1]).map((c) => c[0]);
+    const chips = [];
+    if (done.length > 0) {
+      chips.push(`<span class="status-chip ok">✓ กรอกแล้ว: ${escapeHtml(done.join(", "))}</span>`);
+    }
+    if (missing.length > 0) {
+      chips.push(`<span class="status-chip warn">ยังไม่กรอก: ${escapeHtml(missing.join(", "))}</span>`);
+    }
+    el.innerHTML = chips.join("");
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -628,6 +666,7 @@
         JOBS_STORAGE_KEY,
         JSON.stringify({ activeJobId: jobsStore.activeJobId, jobs: cleanJobs })
       );
+      showSaveToast();
       scheduleCloudPush(cleanJobs);
     } catch (e) {
       console.warn("Save state skipped:", e);
@@ -808,6 +847,7 @@
     if (jobNameEl) jobNameEl.value = state.meta.jobName || "";
     const reqNoEl = $("reqNo");
     if (reqNoEl) reqNoEl.value = state.meta.reqNo || "";
+    renderJobMetaStatus();
     renderModeUI();
   }
 
@@ -904,15 +944,21 @@
     if (modal) modal.classList.add("hidden");
   }
 
-  function saveJobDetailsFromModal() {
+  function syncJobDetailsFromModal() {
     state.meta = normalizeMeta(state.meta);
     JOB_DETAIL_KEYS.forEach((k) => {
       const el = $(`jd_${k}`);
-      if (el) state.meta[k] = el.value.trim();
+      if (el) state.meta[k] = el.value;
     });
     saveState();
-    syncActiveJobInputs();
+    const jobNameEl = $("jobName");
+    if (jobNameEl) jobNameEl.value = state.meta.jobName || "";
+    renderJobMetaStatus();
     renderJobSelector();
+  }
+
+  function saveJobDetailsFromModal() {
+    syncJobDetailsFromModal();
     closeJobDetailsModal();
   }
 
@@ -923,29 +969,56 @@
       el.addEventListener("input", () => {
         state.meta[fid] = el.value;
         saveState();
+        renderJobMetaStatus();
         renderJobSelector();
       });
     });
 
     const btnOpenJD = $("btnOpenJobDetails");
     const btnCloseJD = $("btnCloseJobDetails");
-    const btnCancelJD = $("btnCancelJobDetails");
     const btnSaveJD = $("btnSaveJobDetails");
     const jdModal = $("jobDetailsModal");
     if (btnOpenJD) btnOpenJD.addEventListener("click", openJobDetailsModal);
     if (btnCloseJD) btnCloseJD.addEventListener("click", closeJobDetailsModal);
-    if (btnCancelJD) btnCancelJD.addEventListener("click", closeJobDetailsModal);
     if (btnSaveJD) btnSaveJD.addEventListener("click", saveJobDetailsFromModal);
     if (jdModal) {
       jdModal.addEventListener("click", (e) => {
         if (e.target === jdModal) closeJobDetailsModal();
       });
+      JOB_DETAIL_KEYS.forEach((k) => {
+        const inp = $(`jd_${k}`);
+        if (!inp) return;
+        inp.addEventListener("input", syncJobDetailsFromModal);
+        inp.addEventListener("change", syncJobDetailsFromModal);
+      });
     }
 
-    $("btnNewJob").addEventListener("click", createNewJobAndSwitch);
-    $("btnNewJobBar").addEventListener("click", createNewJobAndSwitch);
+    const btnNewJob = $("btnNewJob");
+    if (btnNewJob) btnNewJob.addEventListener("click", createNewJobAndSwitch);
+    const btnNewJobBar = $("btnNewJobBar");
+    if (btnNewJobBar) btnNewJobBar.addEventListener("click", createNewJobAndSwitch);
     $("btnDeleteJob").addEventListener("click", deleteCurrentJob);
     $("jobSelector").addEventListener("change", (e) => switchJob(e.target.value));
+
+    const deptFilters = $("boqDeptFilters");
+    if (deptFilters) {
+      deptFilters.querySelectorAll(".chip[data-group]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          boqDeptFilter = chip.dataset.group || "ALL";
+          deptFilters.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c === chip));
+          renderSummary();
+        });
+      });
+    }
+
+    document.addEventListener("focusin", (e) => {
+      const target = e.target;
+      if (target && target.tagName === "INPUT" && target.type === "number") {
+        setTimeout(() => {
+          try { target.select(); } catch (_) {}
+        }, 0);
+      }
+    });
 
     ["btnModePole", "btnModeEstate"].forEach((id) => {
       const btn = $(id);
@@ -977,14 +1050,23 @@
     }
 
     $("btnAddPoleCard").addEventListener("click", () => {
-      state.poles.push(createDefaultPole());
+      state.poles.forEach((p) => { p.collapsed = true; });
+      const newPole = createDefaultPole();
+      newPole.collapsed = false;
+      state.poles.push(newPole);
       saveState();
       renderJobSelector();
       renderAll();
+      const cards = document.querySelectorAll(".pole-card");
+      const last = cards[cards.length - 1];
+      if (last && last.scrollIntoView) {
+        last.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
 
     $("btnExportExcel").addEventListener("click", exportToExcel);
-    $("btnExportExcelBottom").addEventListener("click", exportToExcel);
+    const btnExportBottom = $("btnExportExcelBottom");
+    if (btnExportBottom) btnExportBottom.addEventListener("click", exportToExcel);
 
     $("btnClearAll").addEventListener("click", () => {
       if (!confirm("ต้องการล้างข้อมูลเสาและอุปกรณ์ทั้งหมดในงานนี้หรือไม่?")) return;
@@ -1037,7 +1119,7 @@
     const f = freqMap.get(code);
     const itemType = s ? "set" : "material";
     const name = s ? s.name : m ? m.name : f ? f.name : code;
-    const unit = unitOverride || (s ? "ชุด" : m && m.unit ? m.unit : "ชิ้น");
+    const unit = normalizeUnitLabel(unitOverride || (s ? "ชุด" : m && m.unit ? m.unit : "ชิ้น"));
     return {
       id: uid(),
       catId,
@@ -1667,6 +1749,18 @@
         if (pole.newPoleSize && sizeObj) summaryParts.push(sizeObj[1].replace(/\s*\(.*?\)/, ""));
         if (pole.newPoleHead && headObj) summaryParts.push(headObj[1]);
         if (Number(pole.meterCount) > 0) summaryParts.push(`มิเตอร์ ${pole.meterCount}`);
+        const catCounts = new Map();
+        (pole.items || []).forEach((it) => {
+          if (!it.code) return;
+          catCounts.set(it.catId, (catCounts.get(it.catId) || 0) + 1);
+        });
+        if (catCounts.size > 0) {
+          summaryParts.push(
+            Array.from(catCounts.entries())
+              .map(([cid, cnt]) => `${cid.replace(/^[A-Z]+_/, "")}:${cnt}`)
+              .join(" · ")
+          );
+        }
         const summaryText = summaryParts.length > 0 ? summaryParts.join(" · ") : "";
         const isCollapsed = Boolean(pole.collapsed);
 
@@ -1824,13 +1918,15 @@
                                          </td>
                                        </tr>`
                                     : "";
+                                const isMissingCode = !it.code && Boolean(String(it.name || "").trim());
                                 return `
-                                  <tr>
+                                  <tr class="${isMissingCode ? "row-missing-code" : ""}">
                                     <td class="m-hide-mobile">${idx + 1}</td>
                                     <td class="m-full col-item-name" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
                                       <div class="autocomplete-wrap">
                                         <input type="text" class="inline-input ac-input" data-scope="pole" data-pidx="${pIdx}" data-id="${it.id}" placeholder="พิมพ์ค้นหา เช่น เสา, เทโคน, BA, รื้อ..." value="${escapeAttr(it.name)}" />
                                       </div>
+                                      ${isMissingCode ? `<span class="missing-code-badge">⚠ ยังไม่เลือกรหัสพัสดุ</span>` : ""}
                                     </td>
                                     <td class="m-hide-mobile" data-label="รหัสพัสดุ"><code>${escapeHtml(it.code || "-")}</code></td>
                                     <td class="m-hide-mobile" data-label="หน่วย">${escapeHtml(it.unit)}</td>
@@ -2327,13 +2423,27 @@
     if (!container) return;
     const allRecords = getAllBoqRecords();
 
+    const activeAllCats = CATEGORIES.filter((cat) =>
+      allRecords.some((it) => it.catId === cat.id && it.code)
+    );
+    const totalUniqueItems = activeAllCats.reduce((sum, cat) => {
+      const codes = new Set(allRecords.filter((it) => it.catId === cat.id && it.code).map((it) => it.code));
+      return sum + codes.size;
+    }, 0);
+    const statsEl = $("boqSummaryStats");
+    if (statsEl) {
+      const poleInfo = state.mode === "estate" ? "โหมดบ้านจัดสรร" : `${state.poles.length} ต้นเสา`;
+      statsEl.innerHTML = `<span class="pill pill-purple">${activeAllCats.length} หมวด · ${totalUniqueItems} รายการ · ${poleInfo}</span>`;
+    }
+
     const sectionsHtml = CATEGORIES.map((cat) => {
+      if (boqDeptFilter !== "ALL" && cat.group !== boqDeptFilter) return "";
       const rawItems = allRecords.filter((it) => it.catId === cat.id && it.code);
       if (rawItems.length === 0) return "";
 
       const mergedMap = new Map();
       rawItems.forEach((it) => {
-        upsertBom(mergedMap, it.code, it.name, it.unit, it.qtyNew, it.qtyRemove, it.qtyReuse, it.note || "");
+        upsertBom(mergedMap, it.code, it.name, normalizeUnitLabel(it.unit), it.qtyNew, it.qtyRemove, it.qtyReuse, it.note || "");
       });
       const mergedItems = Array.from(mergedMap.values());
 
@@ -2392,6 +2502,14 @@
     if (typeof XLSX === "undefined") {
       alert("ไม่พบไลบรารี XLSX สำหรับ Export Excel");
       return;
+    }
+
+    const checkRecords = getAllBoqRecords().filter((it) => it.code);
+    if (!String(state.meta?.jobName || "").trim() || checkRecords.length === 0) {
+      const reasons = [];
+      if (!String(state.meta?.jobName || "").trim()) reasons.push("ยังไม่ได้กรอกชื่องาน");
+      if (checkRecords.length === 0) reasons.push("ยังไม่มีรายการพัสดุ/ชุดSET");
+      if (!confirm(`${reasons.join(" และ ")}\nต้องการ Export ไฟล์ Excel ต่อหรือไม่?`)) return;
     }
 
     const wb = XLSX.utils.book_new();

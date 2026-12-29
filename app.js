@@ -1145,7 +1145,7 @@
       if (pole.includeWire50) {
         upsertIntoList(
           pole.items,
-          buildItemObject(catId, "1020050000", 0.1, 0, 0, "กรณีงานไม่มีสายแรงสูง", "กม.")
+          buildItemObject(catId, "1020050000", 100, 0, 0, "กรณีงานไม่มีสายแรงสูง", "เมตร")
         );
       }
 
@@ -1224,7 +1224,7 @@
     const mode = $("wireUnitMode").value;
     const totalMeters = phases * span * (1 + slack / 100);
     const qty = mode === "km" ? roundQty(totalMeters / 1000) : roundQty(totalMeters);
-    const unitLabel = mode === "km" ? "กม." : "ม.";
+    const unitLabel = mode === "km" ? "กม." : "เมตร";
     const note = `สายแยกจากเสา (${phases} เส้น x ${span} ม. + เผื่อ ${slack}%)`;
     upsertIntoList(state.extraItems, buildItemObject(catId, code, qty, 0, 0, note, unitLabel));
     saveState();
@@ -1302,8 +1302,8 @@
     const totalMeters = roundQty((Number(wire.phases) || 1) * (Number(wire.span) || 0));
     const wirePreviewText =
       wire.unitMode === "km"
-        ? `${roundQty(totalMeters / 1000)} กม. (${totalMeters} ม.)`
-        : `${totalMeters} ม. (${roundQty(totalMeters / 1000)} กม.)`;
+        ? `${roundQty(totalMeters / 1000)} กม. (${totalMeters} เมตร)`
+        : `${totalMeters} เมตร`;
 
     const deptsHtml = ESTATE_DEPTS.map((dept) => {
       const items = est.depts[dept.key] || [];
@@ -1758,7 +1758,7 @@
                       </label>
                       <label class="checkbox-label">
                         <input type="checkbox" class="pole-check" data-pidx="${pIdx}" data-field="includeWire50" ${pole.includeWire50 ? "checked" : ""} />
-                        <span>รวมสาย 50 (<code>1020050000</code> 0.1 กม.)</span>
+                        <span>รวมสาย 50 (<code>1020050000</code> 100 เมตร)</span>
                       </label>
                     </div>
                   </div>

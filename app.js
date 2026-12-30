@@ -1458,6 +1458,7 @@
     if (!wrap) return;
     if (!state.estate || !state.estate.depts) state.estate = normalizeEstate(state.estate);
     const est = state.estate;
+    if (!est.activeCats || typeof est.activeCats !== "object") est.activeCats = {};
     const wire = est.wire || createDefaultEstate().wire;
 
     const wireCatOpts = CATEGORIES.map(
@@ -1472,6 +1473,53 @@
     const deptsHtml = ESTATE_DEPTS.map((dept) => {
       const items = est.depts[dept.key] || [];
       const deptCats = CATEGORIES.filter((c) => dept.catIds.includes(c.id));
+      const rawActive = est.activeCats[dept.key];
+      const activeCatId =
+        deptCats.length === 1
+          ? deptCats[0].id
+          : rawActive === undefined
+          ? items.length > 0
+            ? "__ALL__"
+            : ""
+          : rawActive;
+      const isSpecificCat = deptCats.some((c) => c.id === activeCatId);
+      const activeCatObj = isSpecificCat ? deptCats.find((c) => c.id === activeCatId) : null;
+
+      const countByCat = new Map();
+      items.forEach((it) => {
+        const cid = deptCats.some((c) => c.id === it.catId) ? it.catId : dept.defaultCat;
+        countByCat.set(cid, (countByCat.get(cid) || 0) + 1);
+      });
+
+      const catSelectOptsHtml = [
+        deptCats.length > 1
+          ? `<option value="" ${activeCatId === "" ? "selected" : ""}>-- เลือกหมวดงานก่อนเพิ่มอุปกรณ์ --</option>`
+          : "",
+        ...deptCats.map((c) => {
+          const cnt = countByCat.get(c.id) || 0;
+          const suffix = cnt > 0 ? ` (${cnt} รายการ)` : "";
+          return `<option value="${c.id}" ${activeCatId === c.id ? "selected" : ""}>${escapeHtml(c.label)}${suffix}</option>`;
+        }),
+        deptCats.length > 1
+          ? `<option value="__ALL__" ${activeCatId === "__ALL__" ? "selected" : ""}>ทั้งหมด (${items.length} รายการ)</option>`
+          : "",
+      ].join("");
+
+      const usedCatChipsHtml =
+        deptCats.length > 1
+          ? deptCats
+              .filter((c) => (countByCat.get(c.id) || 0) > 0)
+              .map((c) => {
+                const cnt = countByCat.get(c.id) || 0;
+                const isActive = activeCatId === c.id;
+                return `<button type="button" class="pole-cat-pill has-items dept-cat-chip ${isActive ? "is-active" : ""}" data-dept="${dept.key}" data-catid="${c.id}">
+                  <span>${escapeHtml(c.label)}</span>
+                  <span class="pole-cat-count">${cnt}</span>
+                </button>`;
+              })
+              .join("")
+          : "";
+
       const quickBtns = dept.quickPicks
         .map(
           (qp) =>
@@ -1479,58 +1527,94 @@
         )
         .join("");
 
-      const rowsHtml =
-        items.length === 0
-          ? `<tr><td colspan="10" style="text-align:center;color:#64748b;padding:12px;">ยังไม่มีอุปกรณ์ใน${escapeHtml(dept.title)} — กดปุ่มเพิ่มด่วนด้านบน หรือกด <strong>"+ เพิ่มอุปกรณ์ / รายการเพิ่มเติม"</strong> ด้านล่าง</td></tr>`
-          : items
-              .map((it, idx) => {
-                const itemCatOpts = deptCats
-                  .map(
-                    (c) => `<option value="${c.id}" ${c.id === it.catId ? "selected" : ""}>${c.label}</option>`
-                  )
-                  .join("");
-                const isSet = it.type === "set" && it.code && setMap.has(it.code);
-                const isExpanded = isSet && expandedSetIds.has(it.id);
-                const expandBtn = isSet
-                  ? `<button type="button" class="btn btn-ghost btn-sm btn-toggle-dept-set" data-id="${it.id}">${isExpanded ? "ซ่อน" : "ดูชุดSET"}</button>`
-                  : "";
-                const setInfo = isExpanded ? setMap.get(it.code) : null;
-                const detailRow =
-                  setInfo && setInfo.items && setInfo.items.length > 0
-                    ? `<tr class="set-detail-row"><td colspan="10" style="background:#f8fafc;padding:8px 16px;"><div style="font-size:12px;color:#334155;"><strong>ไส้ในชุด SET ${escapeHtml(it.code)} (${setInfo.items.length} รายการ):</strong><div style="margin-top:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 14px;">${setInfo.items.map((sub) => `<div>• <code>${escapeHtml(sub.code)}</code> ${escapeHtml(sub.name)} — <strong>${roundQty(sub.qty * (Number(it.qtyNew) || 1))}</strong> ${escapeHtml(sub.unit)}</div>`).join("")}</div></div></td></tr>`
-                    : "";
-                return `
-                  <tr>
-                    <td class="m-hide-mobile">${idx + 1}</td>
-                    <td class="m-full" data-label="ที่ ${idx + 1} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
-                      <div class="autocomplete-wrap">
-                        <input type="text" class="inline-input ac-input" data-scope="dept" data-dept="${dept.key}" data-id="${it.id}" placeholder="พิมพ์ค้นหาอุปกรณ์/ชุดSET เช่น SP, เทโคน, สายไฟ..." value="${escapeAttr(it.name)}" />
-                      </div>
-                    </td>
-                    <td class="m-hide-mobile"><code>${escapeHtml(it.code || "-")}</code></td>
-                    <td class="m-hide-mobile">${escapeHtml(it.unit)}</td>
-                    <td class="num" data-label="ติดตั้งใหม่"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
-                    <td class="num" data-label="รื้อถอน"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
-                    <td class="num" data-label="นำกลับมาใช้"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
-                    <td class="m-full" data-label="หมวดงาน">
-                      <select class="inline-input dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="catId">${itemCatOpts}</select>
-                    </td>
-                    <td class="m-full" data-label="หมายเหตุ"><input type="text" class="inline-input dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
-                    <td class="m-actions">
-                      ${expandBtn}
-                      <button type="button" class="btn btn-danger btn-sm btn-del-dept-item" data-dept="${dept.key}" data-id="${it.id}">ลบ</button>
-                    </td>
-                  </tr>
-                  ${detailRow}
-                `;
-              })
-              .join("");
+      const renderDeptRow = (it, displayIdx) => {
+        const isSet = it.type === "set" && it.code && setMap.has(it.code);
+        const isExpanded = isSet && expandedSetIds.has(it.id);
+        const expandBtn = isSet
+          ? `<button type="button" class="btn btn-ghost btn-sm btn-toggle-dept-set" data-id="${it.id}">${isExpanded ? "ซ่อน" : "ดูชุดSET"}</button>`
+          : "";
+        const setInfo = isExpanded ? setMap.get(it.code) : null;
+        const detailRow =
+          setInfo && setInfo.items && setInfo.items.length > 0
+            ? `<tr class="set-detail-row"><td colspan="9" style="background:#f8fafc;padding:8px 16px;"><div style="font-size:12px;color:#334155;"><strong>ไส้ในชุด SET ${escapeHtml(it.code)} (${setInfo.items.length} รายการ):</strong><div style="margin-top:4px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 14px;">${setInfo.items.map((sub) => `<div>• <code>${escapeHtml(sub.code)}</code> ${escapeHtml(sub.name)} — <strong>${roundQty(sub.qty * (Number(it.qtyNew) || 1))}</strong> ${escapeHtml(sub.unit)}</div>`).join("")}</div></div></td></tr>`
+            : "";
+        return `
+          <tr>
+            <td class="m-hide-mobile">${displayIdx}</td>
+            <td class="m-full col-item-name" data-label="ที่ ${displayIdx} · รหัส ${escapeHtml(it.code || "-")} (${escapeHtml(it.unit)})">
+              <div class="autocomplete-wrap">
+                <input type="text" class="inline-input ac-input" data-scope="dept" data-dept="${dept.key}" data-id="${it.id}" placeholder="พิมพ์ค้นหาอุปกรณ์/ชุดSET เช่น SP, เทโคน, สายไฟ..." value="${escapeAttr(it.name)}" />
+              </div>
+            </td>
+            <td class="m-hide-mobile"><code>${escapeHtml(it.code || "-")}</code></td>
+            <td class="m-hide-mobile">${escapeHtml(it.unit)}</td>
+            <td class="num" data-label="ติดตั้งใหม่"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyNew" value="${it.qtyNew}" /></td>
+            <td class="num" data-label="รื้อถอน"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyRemove" value="${it.qtyRemove}" /></td>
+            <td class="num" data-label="นำกลับมาใช้"><input type="number" step="any" class="inline-input inline-num dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="qtyReuse" value="${it.qtyReuse}" /></td>
+            <td class="m-full" data-label="หมายเหตุ"><input type="text" class="inline-input dept-item-field" data-dept="${dept.key}" data-id="${it.id}" data-field="note" value="${escapeAttr(it.note || "")}" /></td>
+            <td class="m-actions">
+              ${expandBtn}
+              <button type="button" class="btn btn-danger btn-sm btn-del-dept-item" data-dept="${dept.key}" data-id="${it.id}">ลบ</button>
+            </td>
+          </tr>
+          ${detailRow}
+        `;
+      };
+
+      const filteredItems = isSpecificCat
+        ? items.filter((it) => {
+            const cid = deptCats.some((c) => c.id === it.catId) ? it.catId : dept.defaultCat;
+            return cid === activeCatId;
+          })
+        : items;
+
+      let rowsHtml = "";
+      if (!isSpecificCat && activeCatId !== "__ALL__") {
+        rowsHtml = `<tr><td colspan="9" class="pole-cat-empty-prompt">กรุณาเลือก <strong>หมวดงาน</strong> ด้านบนก่อน เพื่อป้องกันการลงหมวดผิด แล้วค่อยกดปุ่มลัดหรือ <strong>"+ เพิ่มอุปกรณ์"</strong></td></tr>`;
+      } else if (activeCatId === "__ALL__") {
+        if (items.length === 0) {
+          rowsHtml = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:12px;">ยังไม่มีอุปกรณ์ใน${escapeHtml(dept.title)} — เลือก <strong>หมวดงาน</strong> ด้านบนก่อนเพิ่มรายการ</td></tr>`;
+        } else {
+          rowsHtml = deptCats
+            .map((c) => {
+              const catItems = items.filter((it) => {
+                const cid = deptCats.some((x) => x.id === it.catId) ? it.catId : dept.defaultCat;
+                return cid === c.id;
+              });
+              if (catItems.length === 0) return "";
+              return (
+                `<tr class="pole-cat-group-row">
+                  <td colspan="9">
+                    <div class="pole-cat-group-head">
+                      <span>${escapeHtml(c.label)} (${catItems.length} รายการ)</span>
+                      <button type="button" class="btn btn-ghost btn-sm btn-jump-dept-cat" data-dept="${dept.key}" data-catid="${c.id}">เลือกหมวดนี้</button>
+                    </div>
+                  </td>
+                </tr>` + catItems.map((it, idx) => renderDeptRow(it, idx + 1)).join("")
+              );
+            })
+            .join("");
+        }
+      } else if (filteredItems.length === 0) {
+        rowsHtml = `<tr><td colspan="9" style="text-align:center;color:#64748b;padding:12px;">ยังไม่มีอุปกรณ์ในหมวด <strong>${escapeHtml(activeCatObj.label)}</strong> — กดปุ่มเพิ่มด่วนด้านบน หรือกด <strong>"+ เพิ่มอุปกรณ์ (${escapeHtml(activeCatObj.label)})"</strong></td></tr>`;
+      } else {
+        rowsHtml = filteredItems.map((it, idx) => renderDeptRow(it, idx + 1)).join("");
+      }
 
       return `
         <div class="estate-group" data-dept-box="${dept.key}">
           <div class="estate-group-head">
             <h3>${escapeHtml(dept.title)}</h3>
             <span class="pill pill-purple">${items.length} รายการ</span>
+          </div>
+          <div class="pole-cat-bar" data-dept="${dept.key}">
+            <div class="pole-cat-select-row">
+              <label class="pole-cat-bar-label" for="deptCatSel_${dept.key}">1. เลือกหมวดงาน:</label>
+              <select id="deptCatSel_${dept.key}" class="pole-cat-select dept-cat-select" data-dept="${dept.key}">
+                ${catSelectOptsHtml}
+              </select>
+              ${usedCatChipsHtml ? `<div class="pole-cat-used-chips">${usedCatChipsHtml}</div>` : ""}
+            </div>
           </div>
           <div class="quick-picks-bar">
             <div class="quick-mult-wrap">
@@ -1553,14 +1637,13 @@
                 <thead>
                   <tr>
                     <th style="width:42px;">ที่</th>
-                    <th>รายการอุปกรณ์ (พิมพ์ค้นหาคำใกล้เคียง)</th>
+                    <th class="col-item-name">รายการอุปกรณ์</th>
                     <th style="width:110px;">รหัสพัสดุ</th>
                     <th style="width:65px;">หน่วย</th>
-                    <th style="width:82px;" class="num">ติดตั้งใหม่</th>
-                    <th style="width:82px;" class="num">รื้อถอน</th>
-                    <th style="width:88px;" class="num">นำกลับมาใช้</th>
-                    <th style="width:155px;min-width:155px;">หมวดงาน</th>
-                    <th style="width:130px;">หมายเหตุ</th>
+                    <th style="width:76px;" class="num">ติดตั้ง</th>
+                    <th style="width:76px;" class="num">รื้อถอน</th>
+                    <th style="width:78px;" class="num" title="นำกลับมาใช้">นำกลับฯ</th>
+                    <th style="width:160px;">หมายเหตุ</th>
                     <th style="width:120px;">จัดการ</th>
                   </tr>
                 </thead>
@@ -1568,11 +1651,22 @@
               </table>
             </div>
             <div class="pole-items-footer">
-              <button type="button" class="btn btn-primary btn-sm btn-add-dept-item" data-dept="${dept.key}">
-                + เพิ่มอุปกรณ์ / รายการเพิ่มเติม (${escapeHtml(dept.title)})
-              </button>
               ${
-                items.length > 0
+                isSpecificCat
+                  ? `<button type="button" class="btn btn-primary btn-sm btn-add-dept-item" data-dept="${dept.key}" data-catid="${activeCatObj.id}">
+                       + เพิ่มอุปกรณ์ (${escapeHtml(activeCatObj.label)})
+                     </button>`
+                  : `<button type="button" class="btn btn-ghost btn-sm btn-add-dept-item is-locked" data-dept="${dept.key}" data-catid="">
+                       + เพิ่มอุปกรณ์ (กรุณาเลือกหมวดงานด้านบนก่อน)
+                     </button>`
+              }
+              ${
+                isSpecificCat && filteredItems.length > 0
+                  ? `<button type="button" class="btn btn-danger btn-sm btn-clear-dept-cat-items" data-dept="${dept.key}" data-catid="${activeCatObj.id}">🗑️ ลบในหมวด ${escapeHtml(activeCatObj.label)} (${filteredItems.length})</button>`
+                  : ""
+              }
+              ${
+                !isSpecificCat && items.length > 0
                   ? `<button type="button" class="btn btn-danger btn-sm btn-clear-dept-items" data-dept="${dept.key}">🗑️ ลบทั้งหมดในแผนกนี้</button>`
                   : ""
               }
@@ -1635,6 +1729,40 @@
       </div>
     `;
 
+    // Bind department category selector
+    wrap.querySelectorAll(".dept-cat-select").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        est.activeCats[sel.dataset.dept] = sel.value || "";
+        saveState();
+        renderEstateMode();
+      });
+    });
+
+    wrap.querySelectorAll(".dept-cat-chip, .btn-jump-dept-cat").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        est.activeCats[btn.dataset.dept] = btn.dataset.catid || "";
+        saveState();
+        renderEstateMode();
+      });
+    });
+
+    const getDeptActiveCatOrWarn = (deptKey) => {
+      const dept = ESTATE_DEPTS.find((d) => d.key === deptKey);
+      if (!dept) return "";
+      const deptCats = CATEGORIES.filter((c) => dept.catIds.includes(c.id));
+      if (deptCats.length === 1) return deptCats[0].id;
+      const chosen = est.activeCats[deptKey] || "";
+      if (deptCats.some((c) => c.id === chosen)) return chosen;
+      const bar = wrap.querySelector(`.pole-cat-bar[data-dept="${deptKey}"]`);
+      if (bar) {
+        bar.classList.remove("needs-pick");
+        void bar.offsetWidth;
+        bar.classList.add("needs-pick");
+        bar.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      return "";
+    };
+
     // Bind quick-pick buttons per department
     wrap.querySelectorAll(".quick-pick-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1642,10 +1770,11 @@
         const code = btn.dataset.code;
         const dept = ESTATE_DEPTS.find((d) => d.key === deptKey);
         if (!dept) return;
+        const catId = getDeptActiveCatOrWarn(deptKey);
+        if (!catId) return;
         const multInput = wrap.querySelector(`.quick-mult-input[data-dept="${deptKey}"]`);
         const mult = Math.max(1, Number(multInput?.value) || 1);
         const list = est.depts[deptKey];
-        const catId = dept.defaultCat;
         if (code === "BA_12" || code === "BA_14" || code === "BA_AL_12" || code === "BA_AL_14") {
           const lpInput = wrap.querySelector(`.quick-lp-input[data-dept="HV"]`);
           const lpPerSet = Math.max(0, Number(lpInput?.value) || 0);
@@ -1714,10 +1843,12 @@
         const deptKey = btn.dataset.dept;
         const dept = ESTATE_DEPTS.find((d) => d.key === deptKey);
         if (!dept) return;
+        const catId = btn.dataset.catid || getDeptActiveCatOrWarn(deptKey);
+        if (!catId) return;
         const newId = uid();
         est.depts[deptKey].push({
           id: newId,
-          catId: dept.defaultCat,
+          catId,
           code: "",
           name: "",
           unit: "ชิ้น",
@@ -1732,6 +1863,23 @@
         renderSummary();
         const inp = wrap.querySelector(`.ac-input[data-dept="${deptKey}"][data-id="${newId}"]`);
         if (inp) inp.focus();
+      });
+    });
+
+    wrap.querySelectorAll(".btn-clear-dept-cat-items").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const deptKey = btn.dataset.dept;
+        const catId = btn.dataset.catid;
+        const dept = ESTATE_DEPTS.find((d) => d.key === deptKey);
+        if (!dept || !catId) return;
+        const deptCats = CATEGORIES.filter((c) => dept.catIds.includes(c.id));
+        est.depts[deptKey] = (est.depts[deptKey] || []).filter((x) => {
+          const cid = deptCats.some((c) => c.id === x.catId) ? x.catId : dept.defaultCat;
+          return cid !== catId;
+        });
+        saveState();
+        renderEstateMode();
+        renderSummary();
       });
     });
 
